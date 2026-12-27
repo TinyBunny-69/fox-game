@@ -3,7 +3,7 @@
 <title>Лисёнок и северные огни</title>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#192457">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8iarpeTK6M4oXsydfz0IvL4XPfW3NJev4QLr7rDDL4=' 'sha256-WT0KHurpd+tKkcgAOXAPd8cwx4QjInOgxCIe4nchxDY=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8iarpeTK6M4oXsydfz0IvL4XPfW3NJev4QLr7rDDL4=' 'sha256-HT+ziflAYPtX4vwmIYcJ91C//7SRTvajGOasp/8PFiU=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <script>'use strict';
 // Load the Telegram client only on a Mini App launch. The web game can start without it.
 const foxLaunch=(()=>{
@@ -827,8 +827,7 @@ function home(){
  homeOpen=true;busy=true;dialog.className="frame home";toast();clearTimeout(idle);
  $('main').inert=true;$('main').hidden=true;
  veil.hidden=false;dialog.classList.add('home');dialog.scrollTop=0;
- dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span><button id="transfer">'+t('Перенос партии','Transfer game')+'</button></div><small>v1.5 · '+t('Зимнее приключение','Winter adventure')+'</small>';
- $('#transfer').onclick=transfer;
+ dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span></div><small>v1.5 · '+t('Зимнее приключение','Winter adventure')+'</small>';
  progress.bind();
  $('#homeMusic').onclick=()=>setChannel('music');
  $('#homeSound').onclick=()=>setChannel('sfx');
