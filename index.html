@@ -3,7 +3,7 @@
 <title>Лисёнок и северные огни</title>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#192457">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hD1TlnxG404q+EPNBWgqvTJJSyr04FotBoIcgAAeO2g=' 'sha256-ePfutXmNw4wT9xZ2QSOz8ptHmFOUNqglrJBdWWzBW8k=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8iarpeTK6M4oXsydfz0IvL4XPfW3NJev4QLr7rDDL4=' 'sha256-WT0KHurpd+tKkcgAOXAPd8cwx4QjInOgxCIe4nchxDY=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <script>'use strict';
 // Load the Telegram client only on a Mini App launch. The web game can start without it.
 const foxLaunch=(()=>{
@@ -19,7 +19,7 @@ const foxLaunch=(()=>{
  if(embedded){
   sdk=document.createElement('script');
   sdk.src='https://telegram.org/js/telegram-web-app.js?65';
-  sdk.async=true;document.head.appendChild(sdk)
+  sdk.async=true;sdk.onerror=()=>{sdk.dataset.failed='1'};document.head.appendChild(sdk)
  }
  return {sdk,profile}
 })();
@@ -272,12 +272,10 @@ main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(-
 @media(max-height:500px) and (orientation:landscape){#dialog.home{font-size:min(calc(var(--fh) * .0375),17px)}}
 
 #dialog .syncBox{margin:.65em 0 .35em;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45em}
-#dialog button[data-save],#dialog #transfer{border:0;box-shadow:none;width:auto;height:auto;min-height:2em;margin:0;padding:.3em .6em;border-radius:1em;font-size:.76em;background:#142151b8;color:#bbdcff;text-shadow:none}
-#dialog button[data-save][data-mode="ok"]{color:#8df9d8}
-#dialog button[data-save][data-mode="retry"],#dialog button[data-save][data-mode="old"]{color:#ffdc93}
-#dialog button[data-save]:disabled{opacity:1;cursor:default}
-#dialog button[data-save]{display:inline-flex;align-items:center;justify-content:center}
-#dialog #transfer{color:#ffdf91;background:transparent;text-decoration:underline;text-underline-offset:.2em}
+#dialog [data-save]{display:inline-block;font-size:.8em;color:#bbdcff;line-height:1.35;cursor:default}
+#dialog [data-save][data-mode="ok"]{color:#8df9d8}
+#dialog [data-save][data-mode="retry"],#dialog [data-save][data-mode="old"]{color:#ffdc93}
+#dialog #transfer{border:0;box-shadow:none;width:auto;height:auto;min-height:2em;margin:0;padding:.3em .6em;border-radius:1em;font-size:.76em;text-shadow:none;color:#ffdf91;background:transparent;text-decoration:underline;text-underline-offset:.2em}
 #dialog #foxCode{display:block;width:94%;margin:.9em auto 0;padding:.7em;color:#142151;background:#f6fbff;border:2px solid #ffc657;border-radius:12px;resize:none;font:16px/1.3 monospace;height:5.4em;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
 #dialog #issue{display:block;color:#ffdc93;margin-top:.7em}
 @media (max-height:490px) and (orientation:landscape){#dialog.home .crest .cub{width:4.7em;height:4.7em}#dialog.home .syncBox{margin:.15em 0}#dialog.home .mixers{margin:.2em auto}}
@@ -362,6 +360,64 @@ const progress=(()=>{
      writing=false,checked=false,pending=false,retry=0,attempt=0,refreshTimer=0;
  const newSlot=()=>prefix+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
  const clone=x=>JSON.parse(JSON.stringify(x));
+ // Preferences have independent clocks. A move never makes a stale setting newer.
+ let prefs={},prefsDirty=false,prefsOK=true;
+ function parsePrefs(raw){
+  const out={};
+  try{
+   const data=JSON.parse(raw);
+   for(const k of flags){
+    const row=data?.[k];
+    if(!Array.isArray(row)||row.length!==2||!num(row[0],Number.MAX_SAFE_INTEGER-1)||!row[0])continue;
+    if(k==='language'?!['ru','en'].includes(row[1]):typeof row[1]!=='boolean')continue;
+    out[k]=row
+   }
+  }catch{}
+  return out
+ }
+ function mergePrefs(target,source){
+  for(const k of flags){
+   const a=target[k],b=source[k];
+   if(b&&(!a||b[0]>a[0]||(b[0]===a[0]&&String(b[1])>String(a[1]))))target[k]=b
+  }
+  return target
+ }
+ function usePrefs(state){
+  for(const k of flags)if(prefs[k])state[k]=prefs[k][1]
+ }
+ function storePrefs(){
+  try{localStorage.setItem(localKey+'.prefs',JSON.stringify(prefs));prefsOK=true}
+  catch{prefsOK=false}
+ }
+ function loadPrefs(v){
+  let raw=null;
+  try{raw=localStorage.getItem(localKey+'.prefs')}catch{}
+  prefs=parsePrefs(raw);
+  if(v){
+   // Import legacy values at low priority, without treating defaults as edits.
+   const defaults={music:true,sound:true,haptics:true,language:null,
+    effects:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+   for(const k of flags)if(!prefs[k]&&v.state[k]!==defaults[k])prefs[k]=[1,v.state[k]];
+   usePrefs(v.state)
+  }
+  if(Object.keys(prefs).length)storePrefs()
+ }
+ function preference(k){
+  if(!current||!flags.includes(k))return;
+  prefs[k]=[Math.max(Date.now(),(prefs[k]?.[0]||0)+1),s[k]];
+  storePrefs();prefsDirty=true;
+  const snapshot=clone(current);usePrefs(snapshot.state);persist(snapshot);
+  if(cloud)flush();
+  paint()
+ }
+ function showPrefs(){
+  usePrefs(s);
+  if(s.language)ru=s.language==='ru';
+  musicBlocked=false;mixState='';
+  localize();sync();draw();
+  if(homeOpen&&dialog.classList.contains('home'))home();
+  else if(!veil.hidden&&dialog.classList.contains('pause'))settings()
+ }
  function canonical(obj){
   const v=decode(obj);
   if(!v)return null;
@@ -420,13 +476,14 @@ const progress=(()=>{
    seq=Math.max(seq,v.rev)
   }
   if(current)for(const k of flags)z[k]=current.state[k];
+  usePrefs(z);
   return out
  }
  function persist(v){
   current=v;seq=Math.max(seq,v.rev);
   const raw=JSON.stringify(v);
   try{
-   if(previous&&raw!==previous)localStorage.setItem(localKey+'.bak',previous);
+   if(previous&&raw!==previous)try{localStorage.setItem(localKey+'.bak',previous)}catch{}
    localStorage.setItem(localKey,raw);
    previous=raw;localOK=true
   }catch{localOK=false}
@@ -438,14 +495,14 @@ const progress=(()=>{
    mode==='unidentified'?t('Откройте игру через бота','Open via Telegram bot'):
    mode==='old'?t('Обновите Telegram для синхронизации','Update Telegram to sync'):
    t('Сохранено на устройстве','Saved on this device');
-  if(!localOK&&mode!=='ok')msg=t('Сохранение не подтверждено','Save not confirmed');
-  else if(mode==='retry'&&localOK)msg=t('Только на устройстве · Повторить','On device only · Retry');
+  if((!localOK||!prefsOK)&&mode!=='ok')msg=t('Сохранение не подтверждено','Save not confirmed');
+  else if(mode==='retry'&&localOK)msg=t('На устройстве · Повторим автоматически','Saved locally · Will retry automatically');
   return msg
  }
  function paint(){
   for(const n of document.querySelectorAll('[data-save]')){
-   n.textContent=status();n.dataset.mode=mode;
-   n.disabled=mode==='busy'||!foxLaunch.sdk;
+   const line=status();if(n.textContent!==line)n.textContent=line;n.dataset.mode=mode;
+
   }
  }
  function update(m){mode=m;paint()}
@@ -474,17 +531,21 @@ const progress=(()=>{
  async function fetchAll(){
   const keys=await call('getKeys');
   if(!Array.isArray(keys))throw Error('Keys');
-  const validKeys=keys.filter(k=>/^fox_v2_[a-f0-9]{24}$/.test(k));
+  const validKeys=keys.filter(k=>/^fox_(?:v2|prefs)_[a-f0-9]{24}$/.test(k));
+  const remote={};
   const list=[];
   for(let i=0;i<validKeys.length;i+=20){
    const batch=validKeys.slice(i,i+20),rows=await call('getItems',batch);
    for(const key of batch){
+    if(key.startsWith('fox_prefs_')){
+     mergePrefs(remote,parsePrefs(rows?.[key]));continue
+    }
     const value=unpack(rows?.[key]);
     if(value)list.push(value)
    }
   }
-  if(validKeys.length&&!list.length && !current)throw Error('Unreadable data');
-  return list
+  if(validKeys.some(k=>k.startsWith(prefix))&&!list.length&&!current)throw Error('Unreadable data');
+  return {list,remote}
  }
  function failed(){
   checked=false;update('retry');clearTimeout(retry);
@@ -493,10 +554,16 @@ const progress=(()=>{
  async function flush(){
   if(!cloud||!checked||reading||writing)return;
   if(pending){pending=false;return refresh()}
-  if(!current||!dirty){update('ok');return}
+  if(!current||(!dirty&&!prefsDirty)){attempt=0;update('ok');return}
   writing=true;update('busy');
   try{
-   while(dirty){
+   while(dirty||prefsDirty){
+    if(prefsDirty){
+     const payload=JSON.stringify(prefs);
+     if(await call('setItem',slot.replace(prefix,'fox_prefs_'),payload)!==true)throw Error('Rejected');
+     prefsDirty=JSON.stringify(prefs)!==payload;
+     continue
+    }
     const data=pack(current);
     if(await call('setItem',slot,data)!==true)throw Error('Rejected');
     dirty=pack(current)!==data
@@ -506,40 +573,68 @@ const progress=(()=>{
   finally{writing=false;if(pending&&checked){pending=false;refresh()}}
  }
  function write(game=true){
+  usePrefs(s);
   const v=canonical({stamp:game?Math.max(Date.now(),(current?.stamp||0)+1):(current?.stamp||Date.now()),
    rev:game&&ready?seq+1:current?.rev||0,state:clone(s)});
   if(!v){localOK=false;update('local');return}
   const changed=!current||pack(v)!==pack(current);
   persist(v);if(changed)dirty=true;
-  if(cloud&&dirty)flush();paint()
+  if(cloud&&(dirty||prefsDirty))flush();paint()
  }
- function apply(v){
+ function apply(v,keepPause=false){
+  const pausedMenu=keepPause&&!veil.hidden&&dialog.classList.contains('pause');
   s=clone(v.state);selected=tool=-1;drag=null;
   if(s.language)ru=s.language==='ru';
   if(!s.end&&(lines().length||!hint())){fresh();write()}
-  localize();draw();home()
+  localize();draw();if(pausedMenu&&!s.end)settings();else home()
  }
- async function refresh(initial=false){
+ async function refresh(initial=false,quiet=false){
   if(!foxLaunch.sdk)return;
   if(reading||writing){pending=true;return}
-  if(!attach()){update(localKey.endsWith('.telegram')?'unidentified':window.Telegram?.WebApp?'old':'retry');return}
-  reading=true;update('busy');clearTimeout(retry);
+  if(!window.Telegram?.WebApp){
+   const old=foxLaunch.sdk;
+   if(old.dataset.failed){
+    const next=document.createElement('script');
+    next.src=old.src;next.async=true;
+    next.onerror=()=>{next.dataset.failed='1'};
+    next.onload=()=>{if(ready){connectMini();resume()}};
+    foxLaunch.sdk=next;old.replaceWith(next)
+   }
+   failed();return
+  }
+  if(!attach()){update(localKey.endsWith('.telegram')?'unidentified':'old');return}
+  reading=true;if(!quiet)update('busy');clearTimeout(retry);
   try{
-   const list=await fetchAll();
+   const {list,remote}=await fetchAll();
    if(!initial&&((busy&&!homeOpen)||drag)){
     pending=true;
     return
+   }
+   const before=JSON.stringify(prefs);
+   mergePrefs(prefs,remote);
+   const prefChange=before!==JSON.stringify(prefs);
+   prefsDirty=flags.some(k=>prefs[k]&&(prefs[k][0]!==remote[k]?.[0]||prefs[k][1]!==remote[k]?.[1]));
+   if(prefChange)storePrefs();
+   // Background checks can update preferences without replacing a live board mid-turn.
+   if(quiet&&current&&!homeOpen&&veil.hidden){
+    if(prefChange){
+     const snapshot=clone(current);usePrefs(snapshot.state);persist(snapshot);showPrefs()
+    }
+    checked=true;return
    }
    const best=combine(current?[current,...list]:list);
    if(best){
     const packed=pack(best), changed=!current||packed!==pack(current);
     dirty=!list.some(v=>pack(v)===packed);
-    if(changed){
+    if(changed||prefChange){
      persist(best);
-     if(!initial)apply(best)
+     if(!initial){
+      if(changed)apply(best,quiet);
+      else if(prefChange)showPrefs()
+     }
     }
    }
-   checked=true;attempt=0
+   checked=true
   }catch{failed()}
   finally{
    reading=false;
@@ -549,7 +644,7 @@ const progress=(()=>{
   }
  }
  async function start(){
-  if(foxLaunch.sdk&&!window.Telegram?.WebApp){
+  if(foxLaunch.sdk&&!foxLaunch.sdk.dataset.failed&&!window.Telegram?.WebApp){
    await new Promise(resolve=>{
     const timer=setTimeout(resolve,3000);
     const finish=()=>{clearTimeout(timer);resolve()};
@@ -562,17 +657,24 @@ const progress=(()=>{
    if(Number.isSafeInteger(id)&&id>0)localKey+='.'+id
   }
   let v=localDecode(read(false))||localDecode(read(true));
+  loadPrefs(v);
   if(v){previous=JSON.stringify(v);persist(v)}
   if(foxLaunch.sdk)await refresh(true);
+  if(!current&&prefs.language)ru=prefs.language[1]==='ru';
   return current?clone(current.state):null
  }
  function resume(){
   if(!ready||!foxLaunch.sdk||document.hidden)return;
   clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(),160)
  }
- function bind(){
-  for(const b of document.querySelectorAll('[data-save]'))b.onclick=()=>refresh();
-  paint()
+ function bind(){paint()}
+ function watch(){
+  if(!foxLaunch.sdk)return;
+  setInterval(()=>{
+   if(!ready||paused()||reading||writing||drag||mode!=='ok'||(busy&&!homeOpen))return;
+   if(!veil.hidden&&!dialog.classList.contains('home')&&!dialog.classList.contains('pause'))return;
+   refresh(false,true)
+  },30000)
  }
  function exportCode(){return 'FOX2-'+btoa(pack(current))}
  function parseCode(code){
@@ -590,7 +692,7 @@ const progress=(()=>{
   persist(best);dirty=true;apply(best);if(cloud){if(checked)flush();else refresh()}
   return true
  }
- return {start,write,bind,resume,refresh,exportCode,parseCode,restore,get status(){return status()}}
+ return {start,write,preference,bind,watch,resume,refresh,exportCode,parseCode,restore,get status(){return status()}}
 })();
 
 function transfer(){
@@ -701,7 +803,7 @@ let homeOpen=false,launched=false;
 function setChannel(kind){
  if(!ready)return;
  const key=kind==='music'?'music':'sound';
- s[key]=!s[key];musicBlocked=false;mixState='';progress.write(false);sync();if(homeOpen)refreshHome()
+ s[key]=!s[key];musicBlocked=false;mixState='';progress.preference(key);sync();if(homeOpen)refreshHome()
 }
 function canHearEffects(){return !!(s?.sound&&!paused())}
 function audioSync(){
@@ -725,7 +827,7 @@ function home(){
  homeOpen=true;busy=true;dialog.className="frame home";toast();clearTimeout(idle);
  $('main').inert=true;$('main').hidden=true;
  veil.hidden=false;dialog.classList.add('home');dialog.scrollTop=0;
- dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><button data-save aria-live="polite"></button><button id="transfer">'+t('Перенос партии','Transfer game')+'</button></div><small>v1.4 · '+t('Зимнее приключение','Winter adventure')+'</small>';
+ dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span><button id="transfer">'+t('Перенос партии','Transfer game')+'</button></div><small>v1.5 · '+t('Зимнее приключение','Winter adventure')+'</small>';
  $('#transfer').onclick=transfer;
  progress.bind();
  $('#homeMusic').onclick=()=>setChannel('music');
@@ -1137,12 +1239,12 @@ function localize(){
 }
 function settings(){
  const flag=value=>value?t('вкл.','on'):t('выкл.','off');
- panel(t('Пауза','Paused'),t('Уровень ','Level ')+s.n+' / '+last+'<br><button id="storageStatus" data-save aria-live="polite"></button>',[
+ panel(t('Пауза','Paused'),t('Уровень ','Level ')+s.n+' / '+last+'<br><span id="storageStatus" data-save role="status" aria-live="polite"></span>',[
  [t('Музыка · ','Music · ')+flag(s.music),()=>{toggleTune();settings()}],
  [t('Звуки · ','Sounds · ')+flag(s.sound),()=>{setChannel('sfx');settings()}],
- [t('Эффекты · ','Effects · ')+flag(s.effects),()=>{s.effects=!s.effects;progress.write(false);settings()}],
- ...(device?[[t('Вибрация · ','Haptics · ')+flag(s.haptics!==false),()=>{s.haptics=s.haptics===false;save();if(s.haptics)device.haptic();settings()}]]:[]),
- [t('English','Русский'),()=>{ru=!ru;s.language=ru?'ru':'en';localize();progress.write(false);draw();settings()}],
+ [t('Эффекты · ','Effects · ')+flag(s.effects),()=>{s.effects=!s.effects;progress.preference('effects');settings()}],
+ ...(device?[[t('Вибрация · ','Haptics · ')+flag(s.haptics!==false),()=>{s.haptics=s.haptics===false;progress.preference('haptics');if(s.haptics)device.haptic();settings()}]]:[]),
+ [t('English','Русский'),()=>{ru=!ru;s.language=ru?'ru':'en';localize();progress.preference('language');draw();settings()}],
  [t('Карта уровней','Level map'),()=>levels()],[t('Заново','Restart'),()=>restart(s.n)],
  [t('В меню','Main menu'),home],back()]);
  dialog.classList.add('pause');if(!device)dialog.classList.add('web');
@@ -1222,7 +1324,7 @@ async function init(){
  $('#map').onclick=()=>{if(!busy)levels()};
  localize();
  if(!s)level(1);else{if(!s.end&&(lines().length||!hint())){fresh();save()}draw()}
- home();gameReady();
+ home();gameReady();progress.watch();
  setInterval(()=>{if(!document.hidden&&!homeOpen)heartDisplay()},1000);
  if(/недоступна|Saving unavailable/.test(progress.status))toast(progress.status,3600)
 }
@@ -1231,7 +1333,8 @@ async function init(){
 ;
 function connectMini(){
  const api=window.Telegram?.WebApp;
- if(!api||!foxLaunch.sdk)return;
+ if(!api||!foxLaunch.sdk||foxLaunch.connected)return;
+ foxLaunch.connected=true;
  const call=f=>{try{f()}catch{}};
  const supports=v=>api.isVersionAtLeast?.(v);
  function layout(){
