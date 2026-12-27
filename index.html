@@ -3,7 +3,7 @@
 <title>Лисёнок и северные огни</title>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#192457">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8iarpeTK6M4oXsydfz0IvL4XPfW3NJev4QLr7rDDL4=' 'sha256-HT+ziflAYPtX4vwmIYcJ91C//7SRTvajGOasp/8PFiU=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8iarpeTK6M4oXsydfz0IvL4XPfW3NJev4QLr7rDDL4=' 'sha256-qYsLOzluxO0cGdZYg4d/WLX4lc66UGqQwl4WPrQC0BE=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <script>'use strict';
 // Load the Telegram client only on a Mini App launch. The web game can start without it.
 const foxLaunch=(()=>{
@@ -228,7 +228,9 @@ nav{gap:2.4em}#tools{margin-left:4em;gap:2.6em}
 @media (prefers-reduced-motion: reduce){.hint i{animation:none}}
 .crest .cub{width:7.6em;height:7.6em;background:linear-gradient(transparent,transparent) padding-box,var(--img-cub) center center/cover padding-box,var(--gold) border-box;border:.22em solid transparent;border-radius:50%;box-shadow:0 .15em #ab552a,0 .45em 1.15em #0b154aab;margin:0 .55em}
 #dialog.home .crest i{width:2.8em}
-#dialog.pause.web button:nth-last-child(2){grid-column:1/-1}
+#dialog.pause #exitGame{background:linear-gradient(#ec5268,#a71342) padding-box,var(--gold) border-box}
+#dialog.pause:not(.web) #exitGame{grid-column:1/-1}
+#dialog.stopped button:last-child{background:linear-gradient(#2eddb6,#008572) padding-box,var(--gold) border-box}
 @media (orientation:landscape) and (max-height:530px){
  .crest .cub{width:5.5em;height:5.5em}
  #dialog.home .mixers{margin:.65em auto}
@@ -275,9 +277,6 @@ main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(-
 #dialog [data-save]{display:inline-block;font-size:.8em;color:#bbdcff;line-height:1.35;cursor:default}
 #dialog [data-save][data-mode="ok"]{color:#8df9d8}
 #dialog [data-save][data-mode="retry"],#dialog [data-save][data-mode="old"]{color:#ffdc93}
-#dialog #transfer{border:0;box-shadow:none;width:auto;height:auto;min-height:2em;margin:0;padding:.3em .6em;border-radius:1em;font-size:.76em;text-shadow:none;color:#ffdf91;background:transparent;text-decoration:underline;text-underline-offset:.2em}
-#dialog #foxCode{display:block;width:94%;margin:.9em auto 0;padding:.7em;color:#142151;background:#f6fbff;border:2px solid #ffc657;border-radius:12px;resize:none;font:16px/1.3 monospace;height:5.4em;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
-#dialog #issue{display:block;color:#ffdc93;margin-top:.7em}
 @media (max-height:490px) and (orientation:landscape){#dialog.home .crest .cub{width:4.7em;height:4.7em}#dialog.home .syncBox{margin:.15em 0}#dialog.home .mixers{margin:.2em auto}}
 </style>
 </head><body>
@@ -307,6 +306,10 @@ window.foxLifecycle=background=>{
  if(!background)mark()
 };
 window.foxBack=()=>{
+ if(exiting){
+  if(dialog.classList.contains('stopped'))leaveExitScreen();
+  return true
+ }
  if(homeOpen&&!dialog.classList.contains('home')){home();return true}
  if(!ready||homeOpen)return false;
  if(busy)return true;
@@ -459,9 +462,9 @@ const progress=(()=>{
   return done(a)-done(b)||active(a)-active(b)||a.rev-b.rev||
    a.stamp-b.stamp||a.state.n-b.state.n||a.state.score-b.state.score
  }
- function combine(all,force){
+ function combine(all){
   if(!all.length)return null;
-  const winner=force||all.reduce((a,b)=>compare(a,b)>=0?a:b);
+  const winner=all.reduce((a,b)=>compare(a,b)>=0?a:b);
   const out=clone(winner),z=out.state;
   for(const v of all){
    const b=v.state;
@@ -553,7 +556,7 @@ const progress=(()=>{
  }
  async function flush(){
   if(!cloud||!checked||reading||writing)return;
-  if(pending){pending=false;return refresh()}
+  if(pending&&!exiting){pending=false;return refresh()}
   if(!current||(!dirty&&!prefsDirty)){attempt=0;update('ok');return}
   writing=true;update('busy');
   try{
@@ -589,7 +592,7 @@ const progress=(()=>{
   localize();draw();if(pausedMenu&&!s.end)settings();else home()
  }
  async function refresh(initial=false,quiet=false){
-  if(!foxLaunch.sdk)return;
+  if(!foxLaunch.sdk||exiting)return;
   if(reading||writing){pending=true;return}
   if(!window.Telegram?.WebApp){
    const old=foxLaunch.sdk;
@@ -606,6 +609,7 @@ const progress=(()=>{
   reading=true;if(!quiet)update('busy');clearTimeout(retry);
   try{
    const {list,remote}=await fetchAll();
+   if(!initial&&exiting)return;
    if(!initial&&((busy&&!homeOpen)||drag)){
     pending=true;
     return
@@ -664,8 +668,15 @@ const progress=(()=>{
   return current?clone(current.state):null
  }
  function resume(){
-  if(!ready||!foxLaunch.sdk||document.hidden)return;
+  if(!ready||exiting||!foxLaunch.sdk||document.hidden)return;
   clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(),160)
+ }
+ // Reuse the committed move revision. Closing never starts a new round.
+ async function prepareExit(){
+  write(false);
+  const until=performance.now()+2400;
+  while((writing||reading)&&performance.now()<until)await sleep(40);
+  return localOK||(mode==='ok'&&!dirty&&!prefsDirty)
  }
  function bind(){paint()}
  function watch(){
@@ -676,54 +687,8 @@ const progress=(()=>{
    refresh(false,true)
   },30000)
  }
- function exportCode(){return 'FOX2-'+btoa(pack(current))}
- function parseCode(code){
-  try{
-   const raw=code.replace(/\s/g,'');
-   if(!raw.startsWith('FOX2-')||raw.length>5600)return null;
-   return unpack(atob(raw.slice(5)))
-  }catch{return null}
- }
- function restore(v){
-  if(reading||writing||done(v)<done(current))return false;
-  v.rev=0;
-  const best=combine([current,v],v);
-  best.rev=seq+1;best.stamp=Date.now();
-  persist(best);dirty=true;apply(best);if(cloud){if(checked)flush();else refresh()}
-  return true
- }
- return {start,write,preference,bind,watch,resume,refresh,exportCode,parseCode,restore,get status(){return status()}}
+ return {start,write,prepareExit,preference,bind,watch,resume,refresh,get status(){return status()}}
 })();
-
-function transfer(){
- const code=progress.exportCode();
- const input='<textarea id="foxCode" spellcheck="false" autocapitalize="off" maxlength="5700"></textarea>';
- const cancel=[t('Назад','Back'),home];
- function showCode(){
-  panel(t('Код сохранения','Save code'),t('Отправьте этот код себе в «Избранное». На другом устройстве выберите «Вставить код».','Send this code to your Saved Messages. Select “Paste code” on your other device.')+input,[
-   [t('Скопировать','Copy'),async()=>{
-    const field=$('#foxCode');field.select();
-    const label=dialog.querySelector('button');
-    try{await navigator.clipboard.writeText(code);label.textContent=t('Скопировано','Copied')}
-    catch{label.textContent=document.execCommand('copy')?t('Скопировано','Copied'):t('Скопируйте выделенный код','Copy selected code')}
-   }],cancel]);
-  const field=$('#foxCode');field.value=code;field.readOnly=true;field.onclick=()=>field.select()
- }
- function enterCode(){
-  panel(t('Вставить код','Paste code'),t('Вставьте свой код FOX2 с другого устройства.','Paste your FOX2 code from the other device.')+input+'<small id="issue"></small>',[
-   [t('Проверить','Check'),()=>{
-    const v=progress.parseCode($('#foxCode').value);
-    if(!v){$('#issue').textContent=t('Проверьте код. Скопируйте его целиком.','Copy the entire code and try again.');return}
-    const n=Object.keys(v.state.records).length;
-    if(n<Object.keys(s.records).length){$('#issue').textContent=t('Здесь пройдено больше уровней. Сохранение не изменено.','More levels completed here. Save unchanged.');return}
-    panel(t('Перенести партию?','Transfer this game?'),t('Уровень ','Level ')+v.state.n+t(' · Пройдено ',' · Completed ')+n+'/120<br><br>'+t('Заменятся поле, жизни и усилители. Лучшие рекорды и звёзды сохранятся.','The board, lives and boosters will be replaced. Best scores and stars are kept.'),[
-     [t('Перенести','Transfer'),()=>{if(!progress.restore(v))panel(t('Повторите позже','Try again later'),t('Сохранение не изменено.','Save unchanged.'),[cancel])}],cancel])
-   }],cancel]);
-  $('#foxCode').placeholder='FOX2-…'
- }
- panel(t('Перенос партии','Transfer game'),t('В одном аккаунте Telegram игра синхронизируется автоматически. Для переноса из браузера используйте код.','Telegram syncs automatically on the same account. Use a code to transfer a browser save.'),[
-  [t('Получить код','Get code'),showCode],[t('Вставить код','Paste code'),enterCode],cancel])
-}
 
 ;
 'use strict';
@@ -827,7 +792,7 @@ function home(){
  homeOpen=true;busy=true;dialog.className="frame home";toast();clearTimeout(idle);
  $('main').inert=true;$('main').hidden=true;
  veil.hidden=false;dialog.classList.add('home');dialog.scrollTop=0;
- dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span></div><small>v1.5 · '+t('Зимнее приключение','Winter adventure')+'</small>';
+ dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span></div><small>v1.5.2 · '+t('Зимнее приключение','Winter adventure')+'</small>';
  progress.bind();
  $('#homeMusic').onclick=()=>setChannel('music');
  $('#homeSound').onclick=()=>setChannel('sfx');
@@ -886,7 +851,7 @@ function showLives(n){
  const opts=[];
  if(n)opts.push([t('Начать уровень ','Start level ')+n,()=>startRound(n)]);
  opts.push([t('Назад','Back'),returnToGame]);
- panel(t('Жизни · ','Lives · ')+s.meta.lives+'/5',sprite(0)+'<br>'+t('Повтор после поражения и выход из начатой партии стоят одну жизнь. Каждые 20 минут возвращается одна жизнь.','Retrying a loss or leaving a round in progress costs one life. One life refills every 20 minutes.')+'<br><br><span id="remaining"></span>',opts);
+ panel(t('Жизни · ','Lives · ')+s.meta.lives+'/5',sprite(0)+'<br>'+t('Повтор после поражения или смена начатой партии стоят одну жизнь. При закрытии игры жизни сохраняются. Одна жизнь возвращается каждые 20 минут.','Retrying a loss or replacing a round in progress costs one life. Closing the game costs no lives. One life refills every 20 minutes.')+'<br><br><span id="remaining"></span>',opts);
  if(n)dialog.querySelector('button').id='retryNow';
  heartDisplay()
 }
@@ -1028,7 +993,8 @@ function sound(freq,duration=.14,delay=0){
  v.gain.setValueAtTime(.0001,now);v.gain.exponentialRampToValueAtTime(.078,now+.009);
  v.gain.exponentialRampToValueAtTime(.0001,now+duration);o.start(now);o.stop(now+duration)
 }
-function paused(){return document.hidden||platform||blurred}
+let exiting=false;
+function paused(){return exiting||document.hidden||platform||blurred}
 function updateTune(){
  const on=!!s?.music;
  $('#slash').style.display=on?'none':'';
@@ -1236,6 +1202,35 @@ function localize(){
  names().forEach((name,i)=>{const b=$('#tools').children[i];b.title=b.ariaLabel=name});
  updateTune()
 }
+function leaveExitScreen(){
+ exiting=false;
+ home();progress.resume()
+}
+function finishExit(saved){
+ exiting=true;sync();
+ const mini=!!foxLaunch.sdk;
+ const note=saved?t('Партия сохранена.','Game saved.'):t('Сохранение не подтверждено.','Save not confirmed.');
+ const hint=mini?t('Можно закрыть окно игры.','You can close the game window.'):t('Можно закрыть вкладку.','You can close this tab.');
+ panel(t('Игра остановлена','Game stopped'),note+'<br>'+hint,[[t('В меню','Main menu'),leaveExitScreen]]);
+ dialog.classList.add('stopped');
+ try{
+  if(mini)window.Telegram?.WebApp?.close?.();
+  else if(window.opener&&window.top===window)window.close()
+ }catch{}
+}
+async function exitGame(){
+ if(exiting||busy||homeOpen||!dialog.classList.contains('pause'))return;
+ exiting=true;sync();
+ for(const button of dialog.querySelectorAll('button'))button.disabled=true;
+ $('#exitGame').textContent=t('Выходим…','Exiting…');
+ let saved=false;
+ try{saved=await progress.prepareExit()}catch{}
+ if(saved){finishExit(true);return}
+ exiting=false;
+ panel(t('Выйти из игры?','Exit game?'),
+  t('Не удалось подтвердить сохранение. Последние изменения могут потеряться.','Save not confirmed. You may lose recent changes.'),
+  [[t('Назад','Back'),settings],[t('Всё равно выйти','Exit anyway'),()=>finishExit(false)]])
+}
 function settings(){
  const flag=value=>value?t('вкл.','on'):t('выкл.','off');
  panel(t('Пауза','Paused'),t('Уровень ','Level ')+s.n+' / '+last+'<br><span id="storageStatus" data-save role="status" aria-live="polite"></span>',[
@@ -1245,7 +1240,8 @@ function settings(){
  ...(device?[[t('Вибрация · ','Haptics · ')+flag(s.haptics!==false),()=>{s.haptics=s.haptics===false;progress.preference('haptics');if(s.haptics)device.haptic();settings()}]]:[]),
  [t('English','Русский'),()=>{ru=!ru;s.language=ru?'ru':'en';localize();progress.preference('language');draw();settings()}],
  [t('Карта уровней','Level map'),()=>levels()],[t('Заново','Restart'),()=>restart(s.n)],
- [t('В меню','Main menu'),home],back()]);
+ [t('В меню','Main menu'),home],[t('Выйти из игры','Exit game'),exitGame],back()]);
+ dialog.lastElementChild.previousElementSibling.id='exitGame';
  dialog.classList.add('pause');if(!device)dialog.classList.add('web');
  progress.bind()
 }
@@ -1290,7 +1286,7 @@ grid.onpointerup=e=>{
   if(near(i,j))action(i,j)
  }else pick(i)
 };
-document.oncontextmenu=document.ondragstart=e=>{if(e.target.id!=='foxCode')e.preventDefault()};
+document.oncontextmenu=document.ondragstart=e=>{e.preventDefault()};
 function unlock(){
  unlocked=true;musicBlocked=false;
  if(nativeSound){audioRequest();return}
