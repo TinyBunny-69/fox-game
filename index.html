@@ -3,7 +3,7 @@
 <title>Лисёнок и северные огни</title>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#192457">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hD1TlnxG404q+EPNBWgqvTJJSyr04FotBoIcgAAeO2g=' 'sha256-E5T7ZRwLX7Tsz4DGHh+3+rbAX8oM6jC5Lstn53nVyt8=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hD1TlnxG404q+EPNBWgqvTJJSyr04FotBoIcgAAeO2g=' 'sha256-ePfutXmNw4wT9xZ2QSOz8ptHmFOUNqglrJBdWWzBW8k=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <script>'use strict';
 // Load the Telegram client only on a Mini App launch. The web game can start without it.
 const foxLaunch=(()=>{
@@ -270,6 +270,17 @@ main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(-
 #dialog,#dialog.home,#dialog:has(.trail){max-height:calc(var(--fh) * .93);max-width:min(96%,calc(var(--fw) * .93),490px);overscroll-behavior:contain}
 #dialog.home{max-width:min(91vw,440px,calc(var(--fw) * .93));font-size:min(4.4vw,calc(var(--fh) * .038),19px)}
 @media(max-height:500px) and (orientation:landscape){#dialog.home{font-size:min(calc(var(--fh) * .0375),17px)}}
+
+#dialog .syncBox{margin:.65em 0 .35em;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45em}
+#dialog button[data-save],#dialog #transfer{border:0;box-shadow:none;width:auto;height:auto;min-height:2em;margin:0;padding:.3em .6em;border-radius:1em;font-size:.76em;background:#142151b8;color:#bbdcff;text-shadow:none}
+#dialog button[data-save][data-mode="ok"]{color:#8df9d8}
+#dialog button[data-save][data-mode="retry"],#dialog button[data-save][data-mode="old"]{color:#ffdc93}
+#dialog button[data-save]:disabled{opacity:1;cursor:default}
+#dialog button[data-save]{display:inline-flex;align-items:center;justify-content:center}
+#dialog #transfer{color:#ffdf91;background:transparent;text-decoration:underline;text-underline-offset:.2em}
+#dialog #foxCode{display:block;width:94%;margin:.9em auto 0;padding:.7em;color:#142151;background:#f6fbff;border:2px solid #ffc657;border-radius:12px;resize:none;font:16px/1.3 monospace;height:5.4em;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
+#dialog #issue{display:block;color:#ffdc93;margin-top:.7em}
+@media (max-height:490px) and (orientation:landscape){#dialog.home .crest .cub{width:4.7em;height:4.7em}#dialog.home .syncBox{margin:.15em 0}#dialog.home .mixers{margin:.2em auto}}
 </style>
 </head><body>
 <div id="loading">❄<small>Загружаем зимнее приключение…</small></div><main hidden>
@@ -298,6 +309,7 @@ window.foxLifecycle=background=>{
  if(!background)mark()
 };
 window.foxBack=()=>{
+ if(homeOpen&&!dialog.classList.contains('home')){home();return true}
  if(!ready||homeOpen)return false;
  if(busy)return true;
  if(s.end){
@@ -312,8 +324,8 @@ window.foxBack=()=>{
 'use strict';
 // A single logical snapshot is written at the end of each committed move.
 const progress=(()=>{
- const localKey='fox.aurora.tg.v1.'+foxLaunch.profile;
- let stamp=0,localOK=true,previous='';
+ let localKey='fox.aurora.tg.v1.'+foxLaunch.profile;
+ let localOK=true,previous='';
  const num=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
  function valid(v){
   return v&&num(v.n,120)&&v.n>0&&num(v.moves,100)&&num(v.score,1e9)&&
@@ -341,30 +353,275 @@ const progress=(()=>{
  }
 
  function read(backup){
-  try{return device?device.read(backup):localStorage.getItem(localKey+(backup?'.bak':''))}catch{return null}
+  try{return localStorage.getItem(localKey+(backup?'.bak':''))}catch{return null}
  }
- function write(){
-  stamp=Math.max(stamp+1,Date.now());
-  const raw=JSON.stringify({stamp,state:s});
+ // Each installation writes only its own slot. A device returning from offline
+ // play cannot erase a newer board on another device. No bot credentials.
+ const prefix='fox_v2_', flags=['music','sound','effects','language','haptics'];
+ let cloud=null,slot='',mode='local',current=null,seq=0,dirty=false,reading=false,
+     writing=false,checked=false,pending=false,retry=0,attempt=0,refreshTimer=0;
+ const newSlot=()=>prefix+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ function canonical(obj){
+  const v=decode(obj);
+  if(!v)return null;
+  const x=v.state;
+  if(Object.keys(x.records).some(k=>!/^([1-9]\d?|1[01]\d|120)$/.test(k)))return null;
+  const z={n:x.n,g:x.g,ice:x.ice||[],moves:x.moves,goals:x.goals,score:x.score,
+   started:!!(x.started??x.score>0),stock:x.stock,meta:wallet(x.meta||{}),records:x.records,awards:x.awards||{},
+   language:['ru','en'].includes(x.language)?x.language:null,music:x.music,sound:x.sound,effects:!!x.effects,haptics:x.haptics!==false};
+  if(z.stock.length===3)z.stock.push(2);
+  if(x.end)z.end=x.end;
+  if(x.end==='win')z.earned=x.earned;
+  return {stamp:v.stamp,rev:num(obj.rev,1e13)?obj.rev:0,state:migrateAwards(z)}
+ }
+ function localDecode(raw){try{return canonical(JSON.parse(raw))}catch{return null}}
+ // Compact scores and stars in level order so even 120 full records fit a 4096-character value.
+ function pack(v){
+  const {records,awards,...state}=v.state;
+  for(const k of flags)delete state[k];
+  const count=Math.max(0,...Object.keys(records).map(Number));
+  const scores=Array.from({length:count},(_,i)=>records[i+1]??null);
+  const stars=scores.map((_,i)=>awards[i+1]||0).join('');
+  const str=JSON.stringify([2,v.rev,v.stamp,state,scores,stars]);
+  if(str.length>4096)throw Error('Save size');
+  return str
+ }
+ function unpack(raw){
   try{
-   if(device){if(!device.store(raw,previous))throw Error('Storage unavailable')}
-   else{
-    if(previous)localStorage.setItem(localKey+'.bak',previous);
-    localStorage.setItem(localKey,raw)
+   const [version,rev,stamp,state,scores,stars]=JSON.parse(raw);
+   if(version!==2||!num(rev,1e13)||!num(stamp,Number.MAX_SAFE_INTEGER)||!Array.isArray(scores)||scores.length>120||
+      typeof stars!=='string'||stars.length!==scores.length||!/^[0-3]*$/.test(stars))return null;
+   state.records={};state.awards={};
+   scores.forEach((v,i)=>{if(v!==null){state.records[i+1]=v;state.awards[i+1]=+stars[i]}});
+   return canonical({rev,stamp,state})
+  }catch{return null}
+ }
+ const done=v=>Object.keys(v.state.records).length;
+ const active=v=>+(v.state.started||v.state.n>1||!!v.state.end||!!done(v));
+ function compare(a,b){
+  return done(a)-done(b)||active(a)-active(b)||a.rev-b.rev||
+   a.stamp-b.stamp||a.state.n-b.state.n||a.state.score-b.state.score
+ }
+ function combine(all,force){
+  if(!all.length)return null;
+  const winner=force||all.reduce((a,b)=>compare(a,b)>=0?a:b);
+  const out=clone(winner),z=out.state;
+  for(const v of all){
+   const b=v.state;
+   for(const k of Object.keys(b.records)){
+    z.records[k]=Math.max(z.records[k]||0,b.records[k]);
+    z.awards[k]=Math.max(z.awards[k]||0,b.awards[k])
    }
+   if(b.meta.gift>z.meta.gift){
+    z.meta.gift=b.meta.gift;z.meta.claimed=b.meta.claimed;
+    z.meta.bonus=z.meta.bonus.map((n,i)=>Math.max(n,b.meta.bonus[i]))
+   }
+   seq=Math.max(seq,v.rev)
+  }
+  if(current)for(const k of flags)z[k]=current.state[k];
+  return out
+ }
+ function persist(v){
+  current=v;seq=Math.max(seq,v.rev);
+  const raw=JSON.stringify(v);
+  try{
+   if(previous&&raw!==previous)localStorage.setItem(localKey+'.bak',previous);
+   localStorage.setItem(localKey,raw);
    previous=raw;localOK=true
   }catch{localOK=false}
  }
- function start(){
-  const raw=read(false),backup=read(true);
-  const best=decode(raw)||decode(backup);
-  if(best){stamp=best.stamp;previous=JSON.stringify(best)}
-  return best?.state
+ function status(){
+  let msg=mode==='ok'?t('Сохранено в Telegram','Saved in Telegram'):
+   mode==='busy'?t('Синхронизация…','Syncing…'):
+   mode==='retry'?t('Облако недоступно','Cloud unavailable'):
+   mode==='unidentified'?t('Откройте игру через бота','Open via Telegram bot'):
+   mode==='old'?t('Обновите Telegram для синхронизации','Update Telegram to sync'):
+   t('Сохранено на устройстве','Saved on this device');
+  if(!localOK&&mode!=='ok')msg=t('Сохранение не подтверждено','Save not confirmed');
+  else if(mode==='retry'&&localOK)msg=t('Только на устройстве · Повторить','On device only · Retry');
+  return msg
  }
- return {write,start,get status(){
-   return localOK?t('Сохранено на устройстве','Saved on this device'):t('Запись недоступна','Saving unavailable')
- }}
+ function paint(){
+  for(const n of document.querySelectorAll('[data-save]')){
+   n.textContent=status();n.dataset.mode=mode;
+   n.disabled=mode==='busy'||!foxLaunch.sdk;
+  }
+ }
+ function update(m){mode=m;paint()}
+ function call(method,...args){
+  return new Promise((ok,err)=>{
+   const id=setTimeout(()=>err(Error('Cloud timeout')),4500);
+   try{cloud[method](...args,(error,result)=>{
+    clearTimeout(id);if(error)err(Error('Telegram'));else ok(result)
+   })}catch(e){clearTimeout(id);err(e)}
+  })
+ }
+ function attach(){
+  const api=window.Telegram?.WebApp;
+  if(localKey.endsWith('.telegram'))return false;
+  if(!foxLaunch.sdk||!api?.CloudStorage||!api.isVersionAtLeast?.('6.9'))return false;
+  cloud=api.CloudStorage;
+  if(!slot){
+   try{slot=localStorage.getItem(localKey+'.slot')||''}catch{}
+   if(!/^fox_v2_[a-f0-9]{24}$/.test(slot)){
+    slot=newSlot();
+    try{localStorage.setItem(localKey+'.slot',slot)}catch{}
+   }
+  }
+  return true
+ }
+ async function fetchAll(){
+  const keys=await call('getKeys');
+  if(!Array.isArray(keys))throw Error('Keys');
+  const validKeys=keys.filter(k=>/^fox_v2_[a-f0-9]{24}$/.test(k));
+  const list=[];
+  for(let i=0;i<validKeys.length;i+=20){
+   const batch=validKeys.slice(i,i+20),rows=await call('getItems',batch);
+   for(const key of batch){
+    const value=unpack(rows?.[key]);
+    if(value)list.push(value)
+   }
+  }
+  if(validKeys.length&&!list.length && !current)throw Error('Unreadable data');
+  return list
+ }
+ function failed(){
+  checked=false;update('retry');clearTimeout(retry);
+  retry=setTimeout(()=>{if(!document.hidden)refresh()},Math.min(60000,4500*2**Math.min(4,attempt++)))
+ }
+ async function flush(){
+  if(!cloud||!checked||reading||writing)return;
+  if(pending){pending=false;return refresh()}
+  if(!current||!dirty){update('ok');return}
+  writing=true;update('busy');
+  try{
+   while(dirty){
+    const data=pack(current);
+    if(await call('setItem',slot,data)!==true)throw Error('Rejected');
+    dirty=pack(current)!==data
+   }
+   attempt=0;update('ok')
+  }catch{failed()}
+  finally{writing=false;if(pending&&checked){pending=false;refresh()}}
+ }
+ function write(game=true){
+  const v=canonical({stamp:game?Math.max(Date.now(),(current?.stamp||0)+1):(current?.stamp||Date.now()),
+   rev:game&&ready?seq+1:current?.rev||0,state:clone(s)});
+  if(!v){localOK=false;update('local');return}
+  const changed=!current||pack(v)!==pack(current);
+  persist(v);if(changed)dirty=true;
+  if(cloud&&dirty)flush();paint()
+ }
+ function apply(v){
+  s=clone(v.state);selected=tool=-1;drag=null;
+  if(s.language)ru=s.language==='ru';
+  if(!s.end&&(lines().length||!hint())){fresh();write()}
+  localize();draw();home()
+ }
+ async function refresh(initial=false){
+  if(!foxLaunch.sdk)return;
+  if(reading||writing){pending=true;return}
+  if(!attach()){update(localKey.endsWith('.telegram')?'unidentified':window.Telegram?.WebApp?'old':'retry');return}
+  reading=true;update('busy');clearTimeout(retry);
+  try{
+   const list=await fetchAll();
+   if(!initial&&((busy&&!homeOpen)||drag)){
+    pending=true;
+    return
+   }
+   const best=combine(current?[current,...list]:list);
+   if(best){
+    const packed=pack(best), changed=!current||packed!==pack(current);
+    dirty=!list.some(v=>pack(v)===packed);
+    if(changed){
+     persist(best);
+     if(!initial)apply(best)
+    }
+   }
+   checked=true;attempt=0
+  }catch{failed()}
+  finally{
+   reading=false;
+   if(pending&&!initial&&((busy&&!homeOpen)||drag)){
+    clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{pending=false;refresh()},350)
+   }else if(checked)flush()
+  }
+ }
+ async function start(){
+  if(foxLaunch.sdk&&!window.Telegram?.WebApp){
+   await new Promise(resolve=>{
+    const timer=setTimeout(resolve,3000);
+    const finish=()=>{clearTimeout(timer);resolve()};
+    foxLaunch.sdk.addEventListener('load',finish,{once:true});
+    foxLaunch.sdk.addEventListener('error',finish,{once:true})
+   })
+  }
+  if(foxLaunch.profile==='telegram'){
+   const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+   if(Number.isSafeInteger(id)&&id>0)localKey+='.'+id
+  }
+  let v=localDecode(read(false))||localDecode(read(true));
+  if(v){previous=JSON.stringify(v);persist(v)}
+  if(foxLaunch.sdk)await refresh(true);
+  return current?clone(current.state):null
+ }
+ function resume(){
+  if(!ready||!foxLaunch.sdk||document.hidden)return;
+  clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(),160)
+ }
+ function bind(){
+  for(const b of document.querySelectorAll('[data-save]'))b.onclick=()=>refresh();
+  paint()
+ }
+ function exportCode(){return 'FOX2-'+btoa(pack(current))}
+ function parseCode(code){
+  try{
+   const raw=code.replace(/\s/g,'');
+   if(!raw.startsWith('FOX2-')||raw.length>5600)return null;
+   return unpack(atob(raw.slice(5)))
+  }catch{return null}
+ }
+ function restore(v){
+  if(reading||writing||done(v)<done(current))return false;
+  v.rev=0;
+  const best=combine([current,v],v);
+  best.rev=seq+1;best.stamp=Date.now();
+  persist(best);dirty=true;apply(best);if(cloud){if(checked)flush();else refresh()}
+  return true
+ }
+ return {start,write,bind,resume,refresh,exportCode,parseCode,restore,get status(){return status()}}
 })();
+
+function transfer(){
+ const code=progress.exportCode();
+ const input='<textarea id="foxCode" spellcheck="false" autocapitalize="off" maxlength="5700"></textarea>';
+ const cancel=[t('Назад','Back'),home];
+ function showCode(){
+  panel(t('Код сохранения','Save code'),t('Отправьте этот код себе в «Избранное». На другом устройстве выберите «Вставить код».','Send this code to your Saved Messages. Select “Paste code” on your other device.')+input,[
+   [t('Скопировать','Copy'),async()=>{
+    const field=$('#foxCode');field.select();
+    const label=dialog.querySelector('button');
+    try{await navigator.clipboard.writeText(code);label.textContent=t('Скопировано','Copied')}
+    catch{label.textContent=document.execCommand('copy')?t('Скопировано','Copied'):t('Скопируйте выделенный код','Copy selected code')}
+   }],cancel]);
+  const field=$('#foxCode');field.value=code;field.readOnly=true;field.onclick=()=>field.select()
+ }
+ function enterCode(){
+  panel(t('Вставить код','Paste code'),t('Вставьте свой код FOX2 с другого устройства.','Paste your FOX2 code from the other device.')+input+'<small id="issue"></small>',[
+   [t('Проверить','Check'),()=>{
+    const v=progress.parseCode($('#foxCode').value);
+    if(!v){$('#issue').textContent=t('Проверьте код. Скопируйте его целиком.','Copy the entire code and try again.');return}
+    const n=Object.keys(v.state.records).length;
+    if(n<Object.keys(s.records).length){$('#issue').textContent=t('Здесь пройдено больше уровней. Сохранение не изменено.','More levels completed here. Save unchanged.');return}
+    panel(t('Перенести партию?','Transfer this game?'),t('Уровень ','Level ')+v.state.n+t(' · Пройдено ',' · Completed ')+n+'/120<br><br>'+t('Заменятся поле, жизни и усилители. Лучшие рекорды и звёзды сохранятся.','The board, lives and boosters will be replaced. Best scores and stars are kept.'),[
+     [t('Перенести','Transfer'),()=>{if(!progress.restore(v))panel(t('Повторите позже','Try again later'),t('Сохранение не изменено.','Save unchanged.'),[cancel])}],cancel])
+   }],cancel]);
+  $('#foxCode').placeholder='FOX2-…'
+ }
+ panel(t('Перенос партии','Transfer game'),t('В одном аккаунте Telegram игра синхронизируется автоматически. Для переноса из браузера используйте код.','Telegram syncs automatically on the same account. Use a code to transfer a browser save.'),[
+  [t('Получить код','Get code'),showCode],[t('Вставить код','Paste code'),enterCode],cancel])
+}
 
 ;
 'use strict';
@@ -444,7 +701,7 @@ let homeOpen=false,launched=false;
 function setChannel(kind){
  if(!ready)return;
  const key=kind==='music'?'music':'sound';
- s[key]=!s[key];musicBlocked=false;mixState='';save();sync();if(homeOpen)refreshHome()
+ s[key]=!s[key];musicBlocked=false;mixState='';progress.write(false);sync();if(homeOpen)refreshHome()
 }
 function canHearEffects(){return !!(s?.sound&&!paused())}
 function audioSync(){
@@ -468,7 +725,9 @@ function home(){
  homeOpen=true;busy=true;dialog.className="frame home";toast();clearTimeout(idle);
  $('main').inert=true;$('main').hidden=true;
  veil.hidden=false;dialog.classList.add('home');dialog.scrollTop=0;
- dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><small>v1.2.2 · '+t('Зимнее приключение','Winter adventure')+'</small>';
+ dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><button data-save aria-live="polite"></button><button id="transfer">'+t('Перенос партии','Transfer game')+'</button></div><small>v1.4 · '+t('Зимнее приключение','Winter adventure')+'</small>';
+ $('#transfer').onclick=transfer;
+ progress.bind();
  $('#homeMusic').onclick=()=>setChannel('music');
  $('#homeSound').onclick=()=>setChannel('sfx');
  $('#begin').onclick=()=>{
@@ -502,7 +761,7 @@ function recover(){
  if(!m.next||m.next>now+heartInterval)m.next=now+heartInterval;
  if(m.next<=now){
   const k=1+Math.floor((now-m.next)/heartInterval);
-  m.lives=Math.min(5,m.lives+k);m.next=m.lives===5?0:m.next+k*heartInterval;save()
+  m.lives=Math.min(5,m.lives+k);m.next=m.lives===5?0:m.next+k*heartInterval;progress.write(false)
  }
 }
 function heartDisplay(){
@@ -878,16 +1137,16 @@ function localize(){
 }
 function settings(){
  const flag=value=>value?t('вкл.','on'):t('выкл.','off');
- panel(t('Пауза','Paused'),t('Уровень ','Level ')+s.n+' / '+last+'<br><small id="storageStatus"></small>',[
+ panel(t('Пауза','Paused'),t('Уровень ','Level ')+s.n+' / '+last+'<br><button id="storageStatus" data-save aria-live="polite"></button>',[
  [t('Музыка · ','Music · ')+flag(s.music),()=>{toggleTune();settings()}],
  [t('Звуки · ','Sounds · ')+flag(s.sound),()=>{setChannel('sfx');settings()}],
- [t('Эффекты · ','Effects · ')+flag(s.effects),()=>{s.effects=!s.effects;save();settings()}],
+ [t('Эффекты · ','Effects · ')+flag(s.effects),()=>{s.effects=!s.effects;progress.write(false);settings()}],
  ...(device?[[t('Вибрация · ','Haptics · ')+flag(s.haptics!==false),()=>{s.haptics=s.haptics===false;save();if(s.haptics)device.haptic();settings()}]]:[]),
- [t('English','Русский'),()=>{ru=!ru;s.language=ru?'ru':'en';localize();save();draw();settings()}],
+ [t('English','Русский'),()=>{ru=!ru;s.language=ru?'ru':'en';localize();progress.write(false);draw();settings()}],
  [t('Карта уровней','Level map'),()=>levels()],[t('Заново','Restart'),()=>restart(s.n)],
  [t('В меню','Main menu'),home],back()]);
  dialog.classList.add('pause');if(!device)dialog.classList.add('web');
- $('#storageStatus').textContent=progress.status
+ progress.bind()
 }
 $('#settings').onclick=()=>{if(!busy)settings()};
 $('#help').onclick=()=>{if(!busy)panel(t('Как играть','How to play'),t('Соберите цели за отведённые ходы. Проведите по фишке или нажмите две соседние, чтобы собрать ряд по горизонтали или вертикали.<br><br>3 одинаковых фишки исчезают, 4 убирают всю линию, 5 и больше — весь цвет. Звёзды над счётом показывают возможную награду. Завершите уровень с запасом 7 ходов для трёх звёзд, 3 ходов — для двух. За любую победу вы получите хотя бы одну.<br><br>Выберите усилитель и фишку. Молоток убирает одну, бомба — квадрат 3×3, радуга — весь цвет. Стрелки перемешивают поле. Усилители не тратят ход. <br><br>С уровня 11 собирайте ряды на голубых клетках, чтобы разбить лёд.','Meet the goals before moves run out. Swipe or tap two neighbors to make a row or column of 3. Match 4 to clear the line or 5+ to clear a color. The stars above your score show the possible award. Win with 7 or more moves left for three stars, 3–6 for two, or 0–2 for one.<br><br>Pick a tool and a tile. Hammer clears one, bomb clears 3×3, rainbow clears that color. Arrows shuffle tiles. Tools cost no moves.<br><br>From level 11, match on blue squares to break the ice.'),[back()])};
@@ -930,7 +1189,7 @@ grid.onpointerup=e=>{
   if(near(i,j))action(i,j)
  }else pick(i)
 };
-document.oncontextmenu=document.ondragstart=e=>e.preventDefault();
+document.oncontextmenu=document.ondragstart=e=>{if(e.target.id!=='foxCode')e.preventDefault()};
 function unlock(){
  unlocked=true;musicBlocked=false;
  if(nativeSound){audioRequest();return}
@@ -941,8 +1200,9 @@ document.addEventListener('pointerdown',unlock,true);
 document.addEventListener('pointerup',e=>{if(!nativeSound&&e.pointerType==='touch'&&carol.paused)unlock()},true);
 document.addEventListener('keydown',e=>{unlock();if(e.key==='Escape')foxBack()});
 
-document.onvisibilitychange=()=>{sync();if(!paused()&&ready)mark()};
-window.onblur=()=>{blurred=true;sync()};window.onfocus=()=>{blurred=false;sync();mark()};
+window.addEventListener('online',progress.resume);window.addEventListener('pageshow',progress.resume);
+document.onvisibilitychange=()=>{progress.resume();sync();if(!paused()&&ready)mark()};
+window.onblur=()=>{blurred=true;sync()};window.onfocus=()=>{blurred=false;sync();if(ready)mark();progress.resume()};
 async function init(){
  const restored=await progress.start();
  
@@ -986,7 +1246,7 @@ function connectMini(){
  for(const e of ['viewportChanged','safeAreaChanged','contentSafeAreaChanged'])
   call(()=>api.onEvent(e,layout));
  call(()=>api.onEvent('deactivated',()=>foxLifecycle(true)));
- call(()=>api.onEvent('activated',()=>{blurred=false;foxLifecycle(false);layout()}));
+ call(()=>api.onEvent('activated',()=>{blurred=false;foxLifecycle(false);layout();progress.resume()}));
  call(()=>{if(supports('6.1')){
   api.BackButton.onClick(()=>foxBack());
   const display=()=>homeOpen?api.BackButton.hide():api.BackButton.show();
@@ -1001,7 +1261,7 @@ function connectMini(){
 }
 init().then(()=>{
  if(window.Telegram?.WebApp)connectMini();
- else foxLaunch.sdk?.addEventListener('load',connectMini,{once:true})
+ else foxLaunch.sdk?.addEventListener('load',()=>{connectMini();progress.resume()},{once:true})
 }).catch(()=>{$('#loading').textContent='Не удалось открыть игру. Обновите страницу.';$('#loading').style.fontSize='18px'});
 </script>
 </body></html>
