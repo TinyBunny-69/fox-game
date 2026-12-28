@@ -3,12 +3,12 @@
 <title>Лисёнок и северные огни</title>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#192457">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t8iarpeTK6M4oXsydfz0IvL4XPfW3NJev4QLr7rDDL4=' 'sha256-qYsLOzluxO0cGdZYg4d/WLX4lc66UGqQwl4WPrQC0BE=' https://telegram.org/js/telegram-web-app.js; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gVeo/p+5CmqjD6g2atmzUwWIkXiGmhNTbLKjpBRNLGs=' 'sha256-068997eDR7bVG03zUnBBUS42I6EvYLNSHoJA6JMzkro=' https://telegram.org/js/telegram-web-app.js https://mc.yandex.ru/metrika/tag.js; img-src data: https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; connect-src https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; frame-src https://mc.yandex.ru https://mc.yandex.com; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <script>'use strict';
 // Load the Telegram client only on a Mini App launch. The web game can start without it.
 const foxLaunch=(()=>{
  const params=new URLSearchParams(location.hash.slice(1));
- const embedded=params.has('tgWebAppVersion')||params.has('tgWebAppData')||!!window.TelegramWebviewProxy;
+ const embedded=history.state?.foxMini===true||params.has('tgWebAppVersion')||params.has('tgWebAppData')||!!window.TelegramWebviewProxy;
  let profile=embedded?'telegram':'browser';
  // The numeric value is only a local save namespace, never proof of identity.
  try{
@@ -163,7 +163,7 @@ nav{gap:2.4em}#tools{margin-left:4em;gap:2.6em}
  #menu button,#music{width:10.4em;height:10.4em}#menu #help{width:1.73em;height:1.73em}
 }
 @media(max-height:500px) and (orientation:landscape){
- #dialog:has(.trail){width:min(90vw,95dvh)}
+ #dialog.levelMap{width:min(90vw,95vh);width:min(90vw,95dvh)}
 }
 .won{display:flex;align-items:end;justify-content:center;margin:.8em 0 .4em}
 .won i{width:3.3em;rotate:-12deg}
@@ -171,9 +171,9 @@ nav{gap:2.4em}#tools{margin-left:4em;gap:2.6em}
 .won i:last-child{rotate:12deg}
 @media (max-height:500px) and (orientation:landscape){.won{font-size:.62em}}
 @media(max-aspect-ratio:6/5){#toast{bottom:97%;font-size:3.3em}}
-@media(max-height:500px) and (orientation:landscape){#dialog:has(#storageStatus){font-size:min(3.75vh,18px)}}
+@media(max-height:500px) and (orientation:landscape){#dialog.pause{font-size:min(3.75vh,18px)}}
 #dialog button[hidden]{display:none}
-#veil:has(.home){backdrop-filter:none;background:linear-gradient(180deg,#0d193935,#19134320 60%,#0d19482b)}
+#veil.showHome{backdrop-filter:none;background:linear-gradient(180deg,#0d193935,#19134320 60%,#0d19482b)}
 #dialog.home{max-width:min(91vw,440px);padding:1.55em 1.15em 1em;background:linear-gradient(170deg,#3564aefc,#202958f7 65%,#142454fa) padding-box,var(--gold) border-box;box-shadow:0 .24em #7a3144,0 1em 4em #16083377,inset 0 0 0 .11em #ffebaf9a}
 #dialog.home h2{color:#fff3bd;font-size:1.86em;font-weight:900;line-height:1.06;text-shadow:0 .08em #853855,0 .13em .2em #12052f;margin:.1em 0 .4em}
 .crest{display:flex;justify-content:center;align-items:center;margin-bottom:.6em}
@@ -186,8 +186,8 @@ nav{gap:2.4em}#tools{margin-left:4em;gap:2.6em}
 #dialog.home .mixers button{margin:0;padding:.78em .1em;background:linear-gradient(#33619c,#1f396e) padding-box,var(--gold) border-box;font-size:.81em}
 #dialog.home small{color:#b8d5fa;font-size:.69em;font-weight:600}
 @media (max-height:500px) and (orientation:landscape){#dialog.home{font-size:min(3.75dvh,17px);max-width:min(80vw,440px);padding:.85em}.crest{font-size:.83em}}
-/* Fallbacks for Android System WebView before Chromium 108. */
-#loading small{font-size:15px;position:absolute;top:66%;opacity:0;animation:notify 0s 7s forwards}
+/* Fallbacks for older versions of Chromium and WebView2. */
+#loading small{font-size:15px;position:absolute;top:66%;opacity:0;animation:notify 0s 1s forwards}
 @keyframes notify{to{opacity:1}}
 @supports not (height:100dvh){
  main{height:100vh}
@@ -247,8 +247,8 @@ nav{gap:2.4em}#tools{margin-left:4em;gap:2.6em}
 .trail em i:nth-child(2){transform:translateY(-21%) scale(1.13)}
 .trail em i:first-child{transform:rotate(-15deg)}
 .trail em i:last-child{transform:rotate(15deg)}
-.trail button:has(em){padding-top:8%}
-#dialog .trail button:has(em){padding-top:3%}
+.trail button.earned{padding-top:8%}
+#dialog .trail button.earned{padding-top:3%}
 .trail .dimStar,.won .dimStar,#stars .dimStar{filter:grayscale(1) brightness(.77)}
 #grid .cell i{filter:none}
 #grid .hint i{filter:drop-shadow(0 0 .45em #ffe968)}
@@ -269,7 +269,7 @@ html,body{overscroll-behavior:none}
 @media(max-aspect-ratio:6/5){:root{--u:min(calc(var(--fw) * .0096),calc(var(--fh) * .00585))}}
 main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(--fw)}
 #veil{padding:var(--top) var(--right) var(--bottom) var(--left)}
-#dialog,#dialog.home,#dialog:has(.trail){max-height:calc(var(--fh) * .93);max-width:min(96%,calc(var(--fw) * .93),490px);overscroll-behavior:contain}
+#dialog,#dialog.home,#dialog.levelMap{max-height:calc(var(--fh) * .93);max-width:min(96%,calc(var(--fw) * .93),490px);overscroll-behavior:contain}
 #dialog.home{max-width:min(91vw,440px,calc(var(--fw) * .93));font-size:min(4.4vw,calc(var(--fh) * .038),19px)}
 @media(max-height:500px) and (orientation:landscape){#dialog.home{font-size:min(calc(var(--fh) * .0375),17px)}}
 
@@ -278,6 +278,17 @@ main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(-
 #dialog [data-save][data-mode="ok"]{color:#8df9d8}
 #dialog [data-save][data-mode="retry"],#dialog [data-save][data-mode="old"]{color:#ffdc93}
 @media (max-height:490px) and (orientation:landscape){#dialog.home .crest .cub{width:4.7em;height:4.7em}#dialog.home .syncBox{margin:.15em 0}#dialog.home .mixers{margin:.2em auto}}
+#dialog.home #analyticsChoice{font-size:.77em;line-height:1.28;color:#e5f4ff;text-shadow:none;font-weight:600;margin:.55em auto 0}
+#analyticsChoice>div{border-top:1px solid #b4e1ff52;padding-top:.55em}
+#dialog.home #analyticsChoice button{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;font:inherit;min-height:2.55em;width:44%;margin:.5em 2% 0;padding:.28em;color:#fff;background:#254684;border:.095em solid #7bc5ef;box-shadow:none;text-shadow:none}
+#dialog.home #analyticsChoice #analyticsEdit{min-height:2em;width:auto;background:transparent;color:#c7e9ff;border:0;margin:0;padding:0 .6em}
+@media (min-height:491px) and (max-height:760px){#dialog.home.analyticsPending{font-size:min(4.4vw,calc(var(--fh) * .026),18px);padding-top:.85em}#dialog.home.analyticsPending .crest .cub{width:5.7em;height:5.7em}}
+@media (max-height:490px) and (orientation:landscape){
+ #dialog.home.analyticsPending{max-width:min(91vw,545px);padding:.55em 1em}
+ #dialog.home.analyticsPending .crest{display:none}
+ #dialog.home.analyticsPending h2{margin-bottom:.2em}
+ #dialog.home.analyticsPending #analyticsChoice{margin-top:.25em;font-size:.86em}
+}
 </style>
 </head><body>
 <div id="loading">❄<small>Загружаем зимнее приключение…</small></div><main hidden>
@@ -521,7 +532,6 @@ const progress=(()=>{
   const api=window.Telegram?.WebApp;
   if(localKey.endsWith('.telegram'))return false;
   if(!foxLaunch.sdk||!api?.CloudStorage||!api.isVersionAtLeast?.('6.9'))return false;
-  cloud=api.CloudStorage;
   if(!slot){
    try{slot=localStorage.getItem(localKey+'.slot')||''}catch{}
    if(!/^fox_v2_[a-f0-9]{24}$/.test(slot)){
@@ -529,6 +539,7 @@ const progress=(()=>{
     try{localStorage.setItem(localKey+'.slot',slot)}catch{}
    }
   }
+  cloud=api.CloudStorage;
   return true
  }
  async function fetchAll(){
@@ -600,12 +611,14 @@ const progress=(()=>{
     const next=document.createElement('script');
     next.src=old.src;next.async=true;
     next.onerror=()=>{next.dataset.failed='1'};
-    next.onload=()=>{if(ready){connectMini();resume()}};
+    next.onload=()=>{signalReady();if(ready){connectMini();resume()}};
     foxLaunch.sdk=next;old.replaceWith(next)
    }
    failed();return
   }
-  if(!attach()){update(localKey.endsWith('.telegram')?'unidentified':'old');return}
+  try{
+   if(!attach()){update(localKey.endsWith('.telegram')?'unidentified':'old');return}
+  }catch{failed();return}
   reading=true;if(!quiet)update('busy');clearTimeout(retry);
   try{
    const {list,remote}=await fetchAll();
@@ -692,11 +705,23 @@ const progress=(()=>{
 
 ;
 'use strict';
+// All tiles and controls are DOM elements. The canvas only adds sparkles.
 const sparkle=(()=>{
- const canvas=document.querySelector('#fx'),ctx=canvas.getContext('2d');
+ const off={emit(){}};
+ try{
+  const canvas=document.querySelector('#fx'),ctx=canvas.getContext('2d');
+  if(!ctx)return off;
+  const ua=navigator.userAgent,engine=/(?:Chrome|Edg)\/(\d+)/.exec(ua);
+  const lite=/Windows NT 6\.1\b/i.test(ua)||(/Windows/i.test(ua)&&engine&&Number(engine[1])<=109);
+  return createSparkles(canvas,ctx,lite)
+ }catch{return off}
+})();
+function createSparkles(canvas,ctx,lite){
+ const limit=lite?72:135;
+ let available=true;
  const colors=['#ff506f','#74eeff','#a3ff57','#ffd650','#de83ff','#ff9e44'];
  let parts=[],raf=0,base=0;
- const size=Math.min(720,Math.max(400,Math.round(Math.min(innerWidth,innerHeight)*1.25)));
+ const size=Math.min(lite?480:720,Math.max(400,Math.round(Math.min(innerWidth,innerHeight)*1.25)));
  canvas.width=canvas.height=size;
  ctx.scale(size/800,size/800);
  // Rasterize each glow once, reuse across all particles and cascades.
@@ -714,6 +739,11 @@ const sparkle=(()=>{
   }ctx.closePath();ctx.fill()
  }
  function paint(now){
+  try{paintFrame(now)}catch{
+   available=false;parts.length=0;canvas.hidden=true
+  }
+ }
+ function paintFrame(now){
   if(paused()){base=now;raf=requestAnimationFrame(paint);return}
   let dt=base?Math.min(now-base,50):0;base=now;
   ctx.clearRect(0,0,800,800);
@@ -739,13 +769,13 @@ const sparkle=(()=>{
   raf=parts.length?requestAnimationFrame(paint):0;if(!raf)base=0
  }
  function emit(frame,chain){
-  if(!s.effects)return;
+  if(!available||!s.effects)return;
   let x=0,y=0;
   for(let i of frame.hits){
    let a=50+i%8*100,b=50+row(i)*100,c=colors[frame.before[i]];
    x+=a;y+=b;
    parts.push({type:'burst',x:a,y:b,c,color:frame.before[i],age:0,d:235});
-   const count=Math.min(6,Math.floor(42/frame.hits.size));
+   const count=Math.min(lite?3:6,Math.floor((lite?24:42)/frame.hits.size));
    for(let j=0;j<count;j++){
     const angle=(j+Math.random()*.6)*Math.PI*2/count,r=35+Math.random()*65;
     parts.push({x:a,y:b,c:j%3===0?'#fff':j%3===1?'#ffe481':c,dx:r*Math.cos(angle),dy:r*Math.sin(angle)-27,size:5+Math.random()*8,spin:Math.random()*4-2,d:265+Math.random()*140,age:0})
@@ -756,11 +786,11 @@ const sparkle=(()=>{
    parts.push({type:'line',x:50+i%8*100,y:50+row(i)*100,vertical:r[1]-r[0]===8,c:colors[frame.before[i]],age:0,d:350})
   }
   parts.push({type:'score',x:Math.min(668,Math.max(132,x/frame.hits.size)),y:y/frame.hits.size,text:'+'+frame.points,c:'#fff6b8',age:0,d:600});
-  if(parts.length>135)parts.splice(0,parts.length-135);
+  if(parts.length>limit)parts.splice(0,parts.length-limit);
   if(!raf)raf=requestAnimationFrame(paint)
  }
  return {emit}
-})();
+}
 
 ;
 'use strict';
@@ -772,12 +802,107 @@ function setChannel(kind){
 }
 function canHearEffects(){return !!(s?.sound&&!paused())}
 function audioSync(){
+ try{
  if(!canHearEffects()){
   for(const o of playingNotes){try{o.stop()}catch{}}
   playingNotes.clear();
   if(audio?.state==='running')audio.suspend().catch(()=>{})
  }else if(audio?.state==='suspended'&&unlocked)audio.resume().catch(()=>{})
+ }catch{}
 }
+// The tag is optional. Do not initialize on local previews, before consent,
+// or while Telegram's launch credentials are visible in the URL.
+const metrics=(()=>{
+ const counter=116077200;
+ const enabled=location.origin==='https://tinybunny-69.github.io'&&location.pathname.startsWith('/fox-game/');
+ const mini=!!foxLaunch.sdk;
+ let active=false,first=false,choice='',source='',key='',editing=false;
+ function send(method,...args){
+  if(!active)return;
+  try{window.ym(counter,method,...args)}catch{}
+ }
+ function event(name){
+  if(!active)return;
+  send('reachGoal',name,{source,platform:mini?'telegram':'browser',level:s.n});
+ }
+ function start(){
+  if(!enabled||active||choice!=='yes'||!ready)return;
+  try{
+   const api=window.Telegram?.WebApp;
+   if(mini&&!api)return;
+   const q=new URLSearchParams(location.search);
+   const tag=mini?(api.initDataUnsafe?.start_param||q.get('tgWebAppStartParam')):q.get('utm_source');
+   source=['tiktok','vk','max','telegram'].includes(tag)?tag:'direct';
+   const clean=location.origin+location.pathname;
+   if(location.search||location.hash){
+    if(mini){
+     const cached=window.Telegram?.Utils?.sessionStorageGet?.('initParams');
+     if(!api.initData||!cached||cached.tgWebAppData!==api.initData)return
+    }
+    history.replaceState({...history.state,foxMini:mini},'',location.pathname)
+   }
+   if(location.search||location.hash)return;
+   const script=document.createElement('script');
+   script.async=true;
+   script.referrerPolicy='no-referrer';
+   script.src='https://mc.yandex.ru/metrika/tag.js?id='+counter;
+   window.ym=window.ym||function(){(window.ym.a=window.ym.a||[]).push(arguments)};
+   window.ym.l=Date.now();
+   script.onerror=()=>{active=false};
+   document.head.appendChild(script);
+   active=true;
+   send('init',{defer:true,clickmap:false,trackLinks:false,webvisor:false,
+    trackHash:false,disableYtm:true,accurateTrackBounce:true,sendTitle:false});
+   const url=source==='direct'?clean:clean+'?utm_source='+source+'&utm_medium=social';
+   send('hit',url,{referer:'',title:'Лисёнок и северные огни',params:{
+    source,platform:mini?'telegram':'browser',version:'1.6.1'}});
+   event('game_open')
+  }catch{active=false}
+ }
+ function choose(value){
+  choice=value;editing=false;
+  try{localStorage.setItem(key,choice)}catch{}
+  if(value==='no'&&active){
+   active=false;
+   // Stop the loaded tracker and its listeners on revocation.
+   location.reload();return
+  }
+  start();render()
+ }
+ function render(){
+  if(!enabled||!homeOpen||!dialog.classList.contains('home'))return;
+  if(!key){
+   let id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+   if(mini&&(!Number.isSafeInteger(id)||id<=0))return;
+   key='fox.analytics.v1.'+(mini?'telegram.'+id:'browser');
+   try{const saved=localStorage.getItem(key);if(['yes','no'].includes(saved))choice=saved}catch{}
+  }
+  dialog.classList.toggle('analyticsPending',!choice||editing);
+  dialog.querySelector('#analyticsChoice')?.remove();
+  const bar=document.createElement('div');bar.id='analyticsChoice';dialog.appendChild(bar);
+  function button(id,text,fn){
+   const b=document.createElement('button');b.type='button';b.id=id;b.textContent=text;
+   b.onclick=fn;bar.appendChild(b)
+  }
+  if(choice&&!editing){
+   button('analyticsEdit',t('Статистика','Analytics')+' · '+(choice==='yes'?t('вкл.','on'):t('выкл.','off')),()=>{editing=true;render()});
+   return
+  }
+  const msg=document.createElement('div');
+  msg.textContent=t('Разрешить Яндекс Метрике использовать cookie для статистики запусков, источников и результатов игры?',
+   'Allow Yandex Metrica to use cookies to measure launches, traffic sources and game results?');
+  bar.appendChild(msg);
+  button('analyticsNo',t('Нет','No'),()=>choose('no'));
+  button('analyticsYes',t('Разрешить','Allow'),()=>choose('yes'))
+ }
+ function move(){
+  if(!first){first=true;event('first_move')}
+  if(s.end==='win')event('level_win');
+  if(s.end==='lost')event('level_loss')
+ }
+ return {start,render,move}
+})();
+
 function refreshHome(){
  if(!homeOpen)return;
  for(const [id,enabled,labels] of [
@@ -791,8 +916,8 @@ function refreshHome(){
 function home(){
  homeOpen=true;busy=true;dialog.className="frame home";toast();clearTimeout(idle);
  $('main').inert=true;$('main').hidden=true;
- veil.hidden=false;dialog.classList.add('home');dialog.scrollTop=0;
- dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span></div><small>v1.5.2 · '+t('Зимнее приключение','Winter adventure')+'</small>';
+ veil.hidden=false;veil.classList.add('showHome');dialog.classList.add('home');dialog.scrollTop=0;
+ dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span></div><small>v1.6.1 · '+t('Зимнее приключение','Winter adventure')+'</small>';
  progress.bind();
  $('#homeMusic').onclick=()=>setChannel('music');
  $('#homeSound').onclick=()=>setChannel('sfx');
@@ -802,7 +927,7 @@ function home(){
   closePanel();draw();settled();
   if(!s.end&&s.ice.length)toast(t('Разбейте лёд под фишками','Clear the ice under tiles'),2700);
  };
- refreshHome();sync()
+ refreshHome();sync();metrics.render()
 }
 function gameReady(){
  if(launched)return;
@@ -878,7 +1003,7 @@ function selectTool(i){
     if(j===99)fresh()
    }
    save();returnToGame();sound(780);
-   if(s.effects)cells.forEach((c,j)=>c.firstChild.animate([{transform:'scale(.1) rotate(-150deg)'},{}],{duration:270,delay:row(j)*16}))
+   if(s.effects)cells.forEach((c,j)=>motion(c.firstChild,[{transform:'scale(.1) rotate(-150deg)'},{}],{duration:270,delay:row(j)*16}))
   }],back()])
  }
  tool=tool===i?-1:i;toast(tool<0?'':names()[i],0);draw();mark()
@@ -988,10 +1113,17 @@ function sound(freq,duration=.14,delay=0){
  if(!canHearEffects())return;
  if(nativeSound){device.tone(Math.round(freq),Math.round(delay*1000));return}
  if(!audio)return;
- const o=audio.createOscillator(),v=audio.createGain(),now=audio.currentTime+delay;
+ let o;
+ try{
+ o=audio.createOscillator();
+ const v=audio.createGain(),now=audio.currentTime+delay;
  playingNotes.add(o);o.onended=()=>playingNotes.delete(o);o.connect(v);v.connect(audio.destination);o.frequency.value=freq;
  v.gain.setValueAtTime(.0001,now);v.gain.exponentialRampToValueAtTime(.078,now+.009);
  v.gain.exponentialRampToValueAtTime(.0001,now+duration);o.start(now);o.stop(now+duration)
+ }catch{
+  playingNotes.delete(o);
+  try{o?.disconnect()}catch{}
+ }
 }
 let exiting=false;
 function paused(){return exiting||document.hidden||platform||blurred}
@@ -1001,15 +1133,29 @@ function updateTune(){
  $('#music').setAttribute('aria-pressed',String(on));
  $('#music').title=$('#music').ariaLabel=on?t('Выключить музыку','Mute music'):t('Включить музыку','Enable music');
  if(nativeSound){audioRequest();return}
- if(on&&unlocked&&ready&&!paused()){
-  if(carol.paused&&!musicBlocked)carol.play().catch(()=>{musicBlocked=carol.paused})
- }else carol.pause()
+ try{
+  if(on&&unlocked&&ready&&!paused()){
+   if(carol.paused&&!musicBlocked){
+    const playback=carol.play();
+    if(playback&&typeof playback.catch==='function')playback.catch(()=>{musicBlocked=carol.paused})
+   }
+  }else carol.pause()
+ }catch{musicBlocked=true}
 }
 function toggleTune(){setChannel('music')}
 $('#music').onclick=toggleTune;
 function sync(){
- audioRequest();audioSync();if(paused()){drag=null;preview();(document.getAnimations?.()||[]).forEach(a=>{if(a.playState==='running'){a.pause();a.foxPaused=true}})}
- else{(document.getAnimations?.()||[]).forEach(a=>{if(a.foxPaused){a.play();a.foxPaused=false}})}
+ audioRequest();audioSync();
+ const stop=paused();
+ if(stop){drag=null;preview()}
+ let animations=[];
+ try{animations=document.getAnimations?.()||[]}catch{}
+ for(const a of animations){
+  try{
+   if(stop&&a.playState==='running'){a.pause();a.foxPaused=true}
+   else if(!stop&&a.foxPaused){a.play();a.foxPaused=false}
+  }catch{}
+ }
  updateTune()
 }
 function toast(msg='',ms=1400){
@@ -1017,17 +1163,21 @@ function toast(msg='',ms=1400){
  if(ms)timer=setTimeout(()=>$('#toast').textContent='',ms)
 }
 const names=()=>[t('Молоток · выберите фишку','Hammer · pick a tile'),t('Бомба · выберите центр 3×3','Bomb · pick a 3×3 center'),t('Радуга · выберите цвет','Rainbow · pick a color'),t('Перемешать','Shuffle')];
+function motion(el,frames,options){
+ try{if(typeof el.animate==='function')return el.animate(frames,options)}catch{}
+ return null
+}
 const pendingMotion=[];
 function moveTile(i,frames,opts){
- const a=cells[i].firstChild.animate(frames,opts);
- if(opts.fill==='forwards')pendingMotion.push(a)
+ const a=motion(cells[i].firstChild,frames,opts);
+ if(a&&opts.fill==='forwards')pendingMotion.push(a)
 }
 function textIfChanged(el,value){
  const v=String(value);if(el.textContent!==v)el.textContent=v
 }
 const hudCache={};
 function draw(g=s.g,hud=s){
- for(const a of pendingMotion)a.cancel();
+ for(const a of pendingMotion){try{a.cancel()}catch{}}
  pendingMotion.length=0;
  for(let i=0;i<64;i++){
   const c=cells[i],id=g[i],kind='cell'+(hud.ice.includes(i)?' frosty':'')+(selected===i?' chosen':'');
@@ -1122,7 +1272,7 @@ async function action(a,b){
   hits=new Set(affected(a));
   spend(tool);tool=-1
  }
- s.started=true;const frames=resolve(hits);
+ s.started=true;const frames=resolve(hits);metrics.move();
  await wait(hits?5:(s.effects?110:60));
  let combo=0;
  for(let f of frames){
@@ -1131,16 +1281,16 @@ async function action(a,b){
   sound(note,.29);sound(note*1.5,.25,.07);
   if(f.hits.size>=5)sound(note*2,.24,.14);
   if(device&&s.haptics!==false&&(combo>1||f.hits.size>=4))device.haptic();
-  sparkle.emit(f,combo);
+  try{sparkle.emit(f,combo)}catch{}
   if(combo>1)toast(t('Каскад ×','Cascade ×')+combo,650);
   const duration=combo>2?80:120;
   if(s.effects)f.hits.forEach(i=>moveTile(i,[{transform:'scale(1)'},{transform:'scale(1.09)'},{transform:'scale(.16)',opacity:0}],{duration,fill:'forwards'}));
   await wait(s.effects?duration+3:36);draw(f.after,f.hud);
   if(s.effects){
-   $('#score').animate([{scale:'1.22',color:'#ffe670'},{scale:'1'}],{duration:270});
-   document.querySelectorAll('.goal').forEach((el,k)=>{if(f.hud.goals[k][1]>f.prior.goals[k][1])el.animate([{scale:'1.1',background:'#ffda56'},{scale:'1'}],{duration:350})})
+   motion($('#score'),[{transform:'scale(1.22)',color:'#ffe670'},{transform:'scale(1)'}],{duration:270});
+   document.querySelectorAll('.goal').forEach((el,k)=>{if(f.hud.goals[k][1]>f.prior.goals[k][1])motion(el,[{transform:'scale(1.1)',background:'#ffda56'},{transform:'scale(1)'}],{duration:350})})
   }
-  if(s.effects)f.fall.forEach((k,i)=>{if(k)cells[i].firstChild.animate([{transform:'translateY(-'+k*109+'%)'},{transform:'translateY(6%)',offset:.84},{transform:'none'}],{duration:combo>2?120:165,easing:'ease-in'})});
+  if(s.effects)f.fall.forEach((k,i)=>{if(k)motion(cells[i].firstChild,[{transform:'translateY(-'+k*109+'%)'},{transform:'translateY(6%)',offset:.84},{transform:'none'}],{duration:combo>2?120:165,easing:'ease-in'})});
   await wait(s.effects?(combo>2?125:170):60)
  }
  if(frames.shuffle)toast(t('Новая раскладка','New board'));
@@ -1159,16 +1309,17 @@ function settled(){
  }sync()
 }
 function panel(title,body,options){
- dialog.className='frame';
+ veil.classList.remove('showHome');dialog.className='frame';
  dialog.dataset.result='0';
  drag=null;veil.hidden=false;$('main').inert=true;sync();dialog.scrollTop=0;dialog.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
  for(let [name,fn] of options){let b=dialog.appendChild(document.createElement('button'));b.textContent=name;b.onclick=()=>{if(b.isConnected)fn()}}
 }
-function closePanel(){$('main').inert=false;veil.hidden=true;selected=tool=-1;toast();mark();sync()}
+function closePanel(){veil.classList.remove('showHome');$('main').inert=false;veil.hidden=true;selected=tool=-1;toast();mark();sync()}
 const back=()=>[t('Продолжить','Continue'),()=>{closePanel();draw()}];
 function levels(page=Math.floor((s.n-1)/10)){
  const chapters=ru?['Опушка','Первый лёд','Белый мост','Хвойный лес','Звёздный перевал','Снежная бухта','Долина огней','Тихая река','Лунная тропа','Полярная ночь','Ледяной дворец','Северное сияние']:['Forest Edge','First Ice','White Bridge','Pine Forest','Starlight Pass','Snow Bay','Valley of Lights','Quiet River','Moonlit Trail','Polar Night','Ice Palace','Northern Lights'];
  panel(chapters[page],'<span class="pager"></span><span class="trail"></span><small id="best"></small>',[[t('Назад','Back'),returnToGame]]);
+ dialog.classList.add('levelMap');
  const top=$('.pager'),path=$('.trail');
  function button(el,str,fn,disabled){
   const b=document.createElement('button');b.innerHTML=str;b.disabled=disabled;b.onclick=fn;el.appendChild(b);return b
@@ -1182,6 +1333,7 @@ function levels(page=Math.floor((s.n-1)/10)){
   const n=page*10+j+1,done=s.records[n],locked=n!==1&&!s.records[n-1]&&n!==s.n;
   const b=button(path,n+(done?'<em>'+starIcons(s.awards[n])+'</em>':''),()=>n===s.n&&!s.end?returnToGame():restart(n),locked);
   b.style.left=x+'%';b.style.top=y/52*100+'%';b.className=n===s.n?'current':done?'done':'';
+  if(done)b.classList.add('earned');
   b.title=done?'★ '+s.awards[n]+' / 3  ·  '+t('Рекорд · ','Best · ')+done:'';
   b.setAttribute('aria-label',t('Уровень ','Level ')+n+(done?' · '+b.title:''));
   b.onmouseenter=b.onfocus=()=>{$('#best').textContent=b.title||t('Уровень ','Level ')+n}
@@ -1270,9 +1422,11 @@ grid.onpointerleave=()=>preview();
 grid.onpointerdown=e=>{
  if(s?.end||!veil.hidden||!e.isPrimary||e.button!==0||busy||paused())return;
  let i=cells.indexOf(e.target);if(i<0)return;
- grid.setPointerCapture(e.pointerId);drag={i,x:e.clientX,y:e.clientY};mark();if(tool>=0)preview(i)
+ try{grid.setPointerCapture(e.pointerId)}catch{}
+ drag={i,x:e.clientX,y:e.clientY};mark();if(tool>=0)preview(i)
 };
 grid.onpointercancel=()=>{drag=null;preview()};
+window.addEventListener('pointerup',e=>{if(e.isPrimary&&drag){drag=null;preview()}});
 grid.onpointerup=e=>{
  if(!drag||!e.isPrimary)return;
  let {i,x,y}=drag;drag=null;
@@ -1319,7 +1473,7 @@ async function init(){
  $('#map').onclick=()=>{if(!busy)levels()};
  localize();
  if(!s)level(1);else{if(!s.end&&(lines().length||!hint())){fresh();save()}draw()}
- home();gameReady();progress.watch();
+ home();gameReady();progress.watch();metrics.start();
  setInterval(()=>{if(!document.hidden&&!homeOpen)heartDisplay()},1000);
  if(/недоступна|Saving unavailable/.test(progress.status))toast(progress.status,3600)
 }
@@ -1330,6 +1484,7 @@ function connectMini(){
  const api=window.Telegram?.WebApp;
  if(!api||!foxLaunch.sdk||foxLaunch.connected)return;
  foxLaunch.connected=true;
+ if(ready){metrics.render();metrics.start()}
  const call=f=>{try{f()}catch{}};
  const supports=v=>api.isVersionAtLeast?.(v);
  function layout(){
@@ -1354,8 +1509,17 @@ function connectMini(){
  call(()=>{if(supports('6.1'))api.setBackgroundColor('#192457')});
  call(()=>{if(supports('6.9'))api.setHeaderColor('#192457')});
  call(()=>{if(supports('7.7'))api.disableVerticalSwipes()});
- call(()=>api.ready());
+ signalReady();
  call(()=>api.expand())
+}
+function signalReady(){
+ const api=window.Telegram?.WebApp;
+ if(!foxLaunch.sdk||!api||foxLaunch.signaled)return;
+ try{api.ready();foxLaunch.signaled=true}catch{}
+}
+if(foxLaunch.sdk){
+ foxLaunch.sdk.addEventListener('load',signalReady,{once:true});
+ signalReady()
 }
 init().then(()=>{
  if(window.Telegram?.WebApp)connectMini();
