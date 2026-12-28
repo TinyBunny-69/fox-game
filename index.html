@@ -3,7 +3,7 @@
 <title>Лисёнок и северные огни</title>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#192457">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gVeo/p+5CmqjD6g2atmzUwWIkXiGmhNTbLKjpBRNLGs=' 'sha256-068997eDR7bVG03zUnBBUS42I6EvYLNSHoJA6JMzkro=' https://telegram.org/js/telegram-web-app.js https://mc.yandex.ru/metrika/tag.js; img-src data: https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; connect-src https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; frame-src https://mc.yandex.ru https://mc.yandex.com; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gVeo/p+5CmqjD6g2atmzUwWIkXiGmhNTbLKjpBRNLGs=' 'sha256-o5zp+storfvXzpZweeC3FV/dW8AoKzTUAdbllNxtsqA=' https://telegram.org/js/telegram-web-app.js https://mc.yandex.ru/metrika/tag.js; img-src data: https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; connect-src https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; frame-src https://mc.yandex.ru https://mc.yandex.com; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <script>'use strict';
 // Load the Telegram client only on a Mini App launch. The web game can start without it.
 const foxLaunch=(()=>{
@@ -273,22 +273,24 @@ main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(-
 #dialog.home{max-width:min(91vw,440px,calc(var(--fw) * .93));font-size:min(4.4vw,calc(var(--fh) * .038),19px)}
 @media(max-height:500px) and (orientation:landscape){#dialog.home{font-size:min(calc(var(--fh) * .0375),17px)}}
 
-#dialog .syncBox{margin:.65em 0 .35em;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45em}
-#dialog [data-save]{display:inline-block;font-size:.8em;color:#bbdcff;line-height:1.35;cursor:default}
+#dialog .syncBox{margin:.65em 0 .35em}
+#dialog [data-save]{display:block;font-size:.8em;color:#bbdcff;line-height:1.35;cursor:default}
+#dialog [data-save]:empty{display:none}
 #dialog [data-save][data-mode="ok"]{color:#8df9d8}
 #dialog [data-save][data-mode="retry"],#dialog [data-save][data-mode="old"]{color:#ffdc93}
 @media (max-height:490px) and (orientation:landscape){#dialog.home .crest .cub{width:4.7em;height:4.7em}#dialog.home .syncBox{margin:.15em 0}#dialog.home .mixers{margin:.2em auto}}
-#dialog.home #analyticsChoice{font-size:.77em;line-height:1.28;color:#e5f4ff;text-shadow:none;font-weight:600;margin:.55em auto 0}
-#analyticsChoice>div{border-top:1px solid #b4e1ff52;padding-top:.55em}
-#dialog.home #analyticsChoice button{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;font:inherit;min-height:2.55em;width:44%;margin:.5em 2% 0;padding:.28em;color:#fff;background:#254684;border:.095em solid #7bc5ef;box-shadow:none;text-shadow:none}
-#dialog.home #analyticsChoice #analyticsEdit{min-height:2em;width:auto;background:transparent;color:#c7e9ff;border:0;margin:0;padding:0 .6em}
-@media (min-height:491px) and (max-height:760px){#dialog.home.analyticsPending{font-size:min(4.4vw,calc(var(--fh) * .026),18px);padding-top:.85em}#dialog.home.analyticsPending .crest .cub{width:5.7em;height:5.7em}}
+#visitNote{display:block;color:#cadffb;font-size:max(12px,.68em);line-height:1.28;margin:.55em auto 0;font-weight:500;text-shadow:none}
+#dialog .usageInfo{margin:.75em 0 0;padding:.65em .35em 0;border-top:1px solid #97c4fd78;color:#e3efff;font-size:.86em;font-weight:500;line-height:1.35;text-shadow:none}
+#dialog .usageInfo label{display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;margin:.25em 0 0;color:#fff;font-weight:700}
+#noStats{cursor:pointer;flex:none;height:20px;width:20px;accent-color:#078472;margin:0 .6em 0 0}
+#statStatus:empty{display:none}
+@media (min-height:491px) and (max-height:730px){#dialog.home{font-size:min(4.4vw,calc(var(--fh) * .029),19px);padding-top:1em}#dialog.home .crest .cub{width:6.25em;height:6.25em}}
 @media (max-height:490px) and (orientation:landscape){
- #dialog.home.analyticsPending{max-width:min(91vw,545px);padding:.55em 1em}
- #dialog.home.analyticsPending .crest{display:none}
- #dialog.home.analyticsPending h2{margin-bottom:.2em}
- #dialog.home.analyticsPending #analyticsChoice{margin-top:.25em;font-size:.86em}
+ #dialog.home{max-width:min(91vw,515px);padding:.65em 1em}
+ #dialog.home h2{margin-bottom:.25em}
+ #dialog.home #visitNote{margin-top:.25em}
 }
+@media (max-height:405px) and (orientation:landscape){#dialog.home .crest{display:none}}
 </style>
 </head><body>
 <div id="loading">❄<small>Загружаем зимнее приключение…</small></div><main hidden>
@@ -508,9 +510,9 @@ const progress=(()=>{
    mode==='retry'?t('Облако недоступно','Cloud unavailable'):
    mode==='unidentified'?t('Откройте игру через бота','Open via Telegram bot'):
    mode==='old'?t('Обновите Telegram для синхронизации','Update Telegram to sync'):
-   t('Сохранено на устройстве','Saved on this device');
+   '';
   if((!localOK||!prefsOK)&&mode!=='ok')msg=t('Сохранение не подтверждено','Save not confirmed');
-  else if(mode==='retry'&&localOK)msg=t('На устройстве · Повторим автоматически','Saved locally · Will retry automatically');
+  else if(mode==='retry'&&localOK)msg=t('Синхронизация отложена. Повторим автоматически.','Sync delayed. Will retry automatically.');
   return msg
  }
  function paint(){
@@ -810,13 +812,27 @@ function audioSync(){
  }else if(audio?.state==='suspended'&&unlocked)audio.resume().catch(()=>{})
  }catch{}
 }
-// The tag is optional. Do not initialize on local previews, before consent,
-// or while Telegram's launch credentials are visible in the URL.
+// The tag is limited to the public game. Keep existing opt-outs separate
+// for each Telegram account and the browser, even after an upgrade.
 const metrics=(()=>{
  const counter=116077200;
- const enabled=location.origin==='https://tinybunny-69.github.io'&&location.pathname.startsWith('/fox-game/');
+ const enabled=location.origin==='https://tinybunny-69.github.io'&&/^\/fox-game\/(index\.html)?$/.test(location.pathname);
  const mini=!!foxLaunch.sdk;
- let active=false,first=false,choice='',source='',key='',editing=false;
+ let active=false,attempted=false,first=false,source='',key='',off=false,stopped=false;
+ function available(){
+  if(!enabled)return false;
+  try{
+   if(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1')return false;
+   if(!key){
+    const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+    if(mini&&(!Number.isSafeInteger(id)||id<=0))return false;
+    const k='fox.analytics.v1.'+(mini?'telegram.'+id:'browser');
+    const saved=localStorage.getItem(k);
+    off=saved==='no';key=k
+   }
+   return true
+  }catch{return false}
+ }
  function send(method,...args){
   if(!active)return;
   try{window.ym(counter,method,...args)}catch{}
@@ -826,7 +842,7 @@ const metrics=(()=>{
   send('reachGoal',name,{source,platform:mini?'telegram':'browser',level:s.n});
  }
  function start(){
-  if(!enabled||active||choice!=='yes'||!ready)return;
+  if(!ready||attempted||stopped||!available()||off||window['disableYaCounter'+counter]===true)return;
   try{
    const api=window.Telegram?.WebApp;
    if(mini&&!api)return;
@@ -842,65 +858,83 @@ const metrics=(()=>{
     history.replaceState({...history.state,foxMini:mini},'',location.pathname)
    }
    if(location.search||location.hash)return;
+   attempted=true;
    const script=document.createElement('script');
    script.async=true;
    script.referrerPolicy='no-referrer';
    script.src='https://mc.yandex.ru/metrika/tag.js?id='+counter;
    window.ym=window.ym||function(){(window.ym.a=window.ym.a||[]).push(arguments)};
    window.ym.l=Date.now();
-   script.onerror=()=>{active=false};
+   script.onerror=()=>{active=false;render()};
    document.head.appendChild(script);
    active=true;
    send('init',{defer:true,clickmap:false,trackLinks:false,webvisor:false,
-    trackHash:false,disableYtm:true,accurateTrackBounce:true,sendTitle:false});
+    trackHash:false,disableYtm:true,accurateTrackBounce:false,sendTitle:false});
    const url=source==='direct'?clean:clean+'?utm_source='+source+'&utm_medium=social';
    send('hit',url,{referer:'',title:'Лисёнок и северные огни',params:{
-    source,platform:mini?'telegram':'browser',version:'1.6.1'}});
+    source,platform:mini?'telegram':'browser',version:'1.6.3'}});
    event('game_open')
   }catch{active=false}
  }
- function choose(value){
-  choice=value;editing=false;
-  try{localStorage.setItem(key,choice)}catch{}
-  if(value==='no'&&active){
-   active=false;
-   // Stop the loaded tracker and its listeners on revocation.
-   location.reload();return
-  }
-  start();render()
- }
  function render(){
-  if(!enabled||!homeOpen||!dialog.classList.contains('home'))return;
-  if(!key){
-   let id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
-   if(mini&&(!Number.isSafeInteger(id)||id<=0))return;
-   key='fox.analytics.v1.'+(mini?'telegram.'+id:'browser');
-   try{const saved=localStorage.getItem(key);if(['yes','no'].includes(saved))choice=saved}catch{}
+  if(!homeOpen||!dialog.classList.contains('home'))return;
+  const old=dialog.querySelector('#visitNote');
+  if(!available()||off||stopped||(attempted&&!active)||window['disableYaCounter'+counter]===true){
+   old?.remove();return
   }
-  dialog.classList.toggle('analyticsPending',!choice||editing);
-  dialog.querySelector('#analyticsChoice')?.remove();
-  const bar=document.createElement('div');bar.id='analyticsChoice';dialog.appendChild(bar);
-  function button(id,text,fn){
-   const b=document.createElement('button');b.type='button';b.id=id;b.textContent=text;
-   b.onclick=fn;bar.appendChild(b)
+  const note=old||dialog.appendChild(document.createElement('span'));
+  note.id='visitNote';
+  note.textContent=t('Яндекс Метрика использует cookie для статистики игры.','Yandex Metrica uses cookies for game statistics.')
+ }
+ function stop(){
+  stopped=true;
+  if(active)send('destruct');
+  active=false;
+  window['disableYaCounter'+counter]=true;
+  render()
+ }
+ window.addEventListener('storage',e=>{
+  if(key&&e.key===key&&e.newValue==='no'){
+   off=true;stop();
+   const el=document.getElementById('noStats');
+   if(el)el.checked=true
   }
-  if(choice&&!editing){
-   button('analyticsEdit',t('Статистика','Analytics')+' · '+(choice==='yes'?t('вкл.','on'):t('выкл.','off')),()=>{editing=true;render()});
-   return
-  }
-  const msg=document.createElement('div');
-  msg.textContent=t('Разрешить Яндекс Метрике использовать cookie для статистики запусков, источников и результатов игры?',
-   'Allow Yandex Metrica to use cookies to measure launches, traffic sources and game results?');
-  bar.appendChild(msg);
-  button('analyticsNo',t('Нет','No'),()=>choose('no'));
-  button('analyticsYes',t('Разрешить','Allow'),()=>choose('yes'))
+ });
+ function help(){
+  if(!available())return;
+  const info=document.createElement('section');info.className='usageInfo';
+  info.textContent=t('Яндекс Метрика использует cookie для подсчёта запусков, источников перехода и результатов уровней.',
+   'Yandex Metrica uses cookies to count launches, traffic sources and level results.');
+  const label=info.appendChild(document.createElement('label'));
+  const box=label.appendChild(document.createElement('input'));
+  box.type='checkbox';box.id='noStats';box.checked=off;
+  label.appendChild(document.createTextNode(t('Не отправлять статистику','Do not send statistics')));
+  const status=info.appendChild(document.createElement('div'));
+  status.id='statStatus';status.setAttribute('role','status');
+  box.onchange=()=>{
+   const disable=box.checked;
+   try{
+    if(disable)localStorage.setItem(key,'no');
+    else localStorage.removeItem(key)
+   }catch{
+    if(disable){off=true;stop()}
+    box.checked=off;
+    status.textContent=t('Не удалось сохранить выбор для следующего запуска.','Could not save your preference for the next launch.');
+    return
+   }
+   off=disable;
+   if(off)stop();
+   status.textContent=off?t('Статистика отключена.','Statistics are off.'):
+    t('Статистика включится при следующем запуске.','Statistics will resume on the next launch.')
+  };
+  dialog.insertBefore(info,dialog.lastElementChild)
  }
  function move(){
   if(!first){first=true;event('first_move')}
   if(s.end==='win')event('level_win');
   if(s.end==='lost')event('level_loss')
  }
- return {start,render,move}
+ return {start,render,move,help}
 })();
 
 function refreshHome(){
@@ -917,7 +951,7 @@ function home(){
  homeOpen=true;busy=true;dialog.className="frame home";toast();clearTimeout(idle);
  $('main').inert=true;$('main').hidden=true;
  veil.hidden=false;veil.classList.add('showHome');dialog.classList.add('home');dialog.scrollTop=0;
- dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox"><span data-save role="status" aria-live="polite"></span></div><small>v1.6.1 · '+t('Зимнее приключение','Winter adventure')+'</small>';
+ dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox" data-save role="status" aria-live="polite"></div><small>v1.6.3 · '+t('Зимнее приключение','Winter adventure')+'</small>';
  progress.bind();
  $('#homeMusic').onclick=()=>setChannel('music');
  $('#homeSound').onclick=()=>setChannel('sfx');
@@ -1385,7 +1419,7 @@ async function exitGame(){
 }
 function settings(){
  const flag=value=>value?t('вкл.','on'):t('выкл.','off');
- panel(t('Пауза','Paused'),t('Уровень ','Level ')+s.n+' / '+last+'<br><span id="storageStatus" data-save role="status" aria-live="polite"></span>',[
+ panel(t('Пауза','Paused'),t('Уровень ','Level ')+s.n+' / '+last+'<span id="storageStatus" data-save role="status" aria-live="polite"></span>',[
  [t('Музыка · ','Music · ')+flag(s.music),()=>{toggleTune();settings()}],
  [t('Звуки · ','Sounds · ')+flag(s.sound),()=>{setChannel('sfx');settings()}],
  [t('Эффекты · ','Effects · ')+flag(s.effects),()=>{s.effects=!s.effects;progress.preference('effects');settings()}],
@@ -1398,7 +1432,7 @@ function settings(){
  progress.bind()
 }
 $('#settings').onclick=()=>{if(!busy)settings()};
-$('#help').onclick=()=>{if(!busy)panel(t('Как играть','How to play'),t('Соберите цели за отведённые ходы. Проведите по фишке или нажмите две соседние, чтобы собрать ряд по горизонтали или вертикали.<br><br>3 одинаковых фишки исчезают, 4 убирают всю линию, 5 и больше — весь цвет. Звёзды над счётом показывают возможную награду. Завершите уровень с запасом 7 ходов для трёх звёзд, 3 ходов — для двух. За любую победу вы получите хотя бы одну.<br><br>Выберите усилитель и фишку. Молоток убирает одну, бомба — квадрат 3×3, радуга — весь цвет. Стрелки перемешивают поле. Усилители не тратят ход. <br><br>С уровня 11 собирайте ряды на голубых клетках, чтобы разбить лёд.','Meet the goals before moves run out. Swipe or tap two neighbors to make a row or column of 3. Match 4 to clear the line or 5+ to clear a color. The stars above your score show the possible award. Win with 7 or more moves left for three stars, 3–6 for two, or 0–2 for one.<br><br>Pick a tool and a tile. Hammer clears one, bomb clears 3×3, rainbow clears that color. Arrows shuffle tiles. Tools cost no moves.<br><br>From level 11, match on blue squares to break the ice.'),[back()])};
+$('#help').onclick=()=>{if(busy)return;panel(t('Как играть','How to play'),t('Соберите цели за отведённые ходы. Проведите по фишке или нажмите две соседние, чтобы собрать ряд по горизонтали или вертикали.<br><br>3 одинаковых фишки исчезают, 4 убирают всю линию, 5 и больше — весь цвет. Звёзды над счётом показывают возможную награду. Завершите уровень с запасом 7 ходов для трёх звёзд, 3 ходов — для двух. За любую победу вы получите хотя бы одну.<br><br>Выберите усилитель и фишку. Молоток убирает одну, бомба — квадрат 3×3, радуга — весь цвет. Стрелки перемешивают поле. Усилители не тратят ход. <br><br>С уровня 11 собирайте ряды на голубых клетках, чтобы разбить лёд.','Meet the goals before moves run out. Swipe or tap two neighbors to make a row or column of 3. Match 4 to clear the line or 5+ to clear a color. The stars above your score show the possible award. Win with 7 or more moves left for three stars, 3–6 for two, or 0–2 for one.<br><br>Pick a tool and a tile. Hammer clears one, bomb clears 3×3, rainbow clears that color. Arrows shuffle tiles. Tools cost no moves.<br><br>From level 11, match on blue squares to break the ice.'),[back()]);metrics.help()};
 function pick(i){
  if(tool>=0)return action(i);
  if(near(selected,i))return action(selected,i);
