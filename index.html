@@ -3,7 +3,7 @@
 <title>Лисёнок и северные огни</title>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#192457">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gVeo/p+5CmqjD6g2atmzUwWIkXiGmhNTbLKjpBRNLGs=' 'sha256-o5zp+storfvXzpZweeC3FV/dW8AoKzTUAdbllNxtsqA=' https://telegram.org/js/telegram-web-app.js https://mc.yandex.ru/metrika/tag.js; img-src data: https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; connect-src https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; frame-src https://mc.yandex.ru https://mc.yandex.com; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gVeo/p+5CmqjD6g2atmzUwWIkXiGmhNTbLKjpBRNLGs=' 'sha256-RdT5tDwM0U8N7F/SG5SmjenW39Vkac97G03qkh4scqQ=' https://telegram.org/js/telegram-web-app.js https://mc.yandex.ru/metrika/tag.js; img-src data: https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; connect-src https://mc.yandex.ru https://mc.yandex.com https://mc.yandex.by https://mc.yandex.kz; frame-src https://mc.yandex.ru https://mc.yandex.com; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <script>'use strict';
 // Load the Telegram client only on a Mini App launch. The web game can start without it.
 const foxLaunch=(()=>{
@@ -276,10 +276,8 @@ main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(-
 #dialog .syncBox{margin:.65em 0 .35em}
 #dialog [data-save]{display:block;font-size:.8em;color:#bbdcff;line-height:1.35;cursor:default}
 #dialog [data-save]:empty{display:none}
-#dialog [data-save][data-mode="ok"]{color:#8df9d8}
 #dialog [data-save][data-mode="retry"],#dialog [data-save][data-mode="old"]{color:#ffdc93}
 @media (max-height:490px) and (orientation:landscape){#dialog.home .crest .cub{width:4.7em;height:4.7em}#dialog.home .syncBox{margin:.15em 0}#dialog.home .mixers{margin:.2em auto}}
-#visitNote{display:block;color:#cadffb;font-size:max(12px,.68em);line-height:1.28;margin:.55em auto 0;font-weight:500;text-shadow:none}
 #dialog .usageInfo{margin:.75em 0 0;padding:.65em .35em 0;border-top:1px solid #97c4fd78;color:#e3efff;font-size:.86em;font-weight:500;line-height:1.35;text-shadow:none}
 #dialog .usageInfo label{display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;margin:.25em 0 0;color:#fff;font-weight:700}
 #noStats{cursor:pointer;flex:none;height:20px;width:20px;accent-color:#078472;margin:0 .6em 0 0}
@@ -288,7 +286,6 @@ main{position:fixed;left:var(--left);top:var(--top);height:var(--fh);width:var(-
 @media (max-height:490px) and (orientation:landscape){
  #dialog.home{max-width:min(91vw,515px);padding:.65em 1em}
  #dialog.home h2{margin-bottom:.25em}
- #dialog.home #visitNote{margin-top:.25em}
 }
 @media (max-height:405px) and (orientation:landscape){#dialog.home .crest{display:none}}
 </style>
@@ -505,15 +502,13 @@ const progress=(()=>{
   }catch{localOK=false}
  }
  function status(){
-  let msg=mode==='ok'?t('Сохранено в Telegram','Saved in Telegram'):
-   mode==='busy'?t('Синхронизация…','Syncing…'):
-   mode==='retry'?t('Облако недоступно','Cloud unavailable'):
-   mode==='unidentified'?t('Откройте игру через бота','Open via Telegram bot'):
-   mode==='old'?t('Обновите Telegram для синхронизации','Update Telegram to sync'):
-   '';
-  if((!localOK||!prefsOK)&&mode!=='ok')msg=t('Сохранение не подтверждено','Save not confirmed');
-  else if(mode==='retry'&&localOK)msg=t('Синхронизация отложена. Повторим автоматически.','Sync delayed. Will retry automatically.');
-  return msg
+  // Synchronization runs in the background. Only report problems to the player.
+  if(mode==='ok')return '';
+  if(!localOK||!prefsOK)return t('Сохранение не подтверждено','Save not confirmed');
+  if(mode==='retry')return t('Синхронизация отложена. Повторим автоматически.','Sync delayed. Will retry automatically.');
+  if(mode==='unidentified')return t('Откройте игру через бота','Open via Telegram bot');
+  if(mode==='old')return t('Обновите Telegram для синхронизации','Update Telegram to sync');
+  return ''
  }
  function paint(){
   for(const n of document.querySelectorAll('[data-save]')){
@@ -865,33 +860,22 @@ const metrics=(()=>{
    script.src='https://mc.yandex.ru/metrika/tag.js?id='+counter;
    window.ym=window.ym||function(){(window.ym.a=window.ym.a||[]).push(arguments)};
    window.ym.l=Date.now();
-   script.onerror=()=>{active=false;render()};
+   script.onerror=()=>{active=false};
    document.head.appendChild(script);
    active=true;
    send('init',{defer:true,clickmap:false,trackLinks:false,webvisor:false,
     trackHash:false,disableYtm:true,accurateTrackBounce:false,sendTitle:false});
    const url=source==='direct'?clean:clean+'?utm_source='+source+'&utm_medium=social';
    send('hit',url,{referer:'',title:'Лисёнок и северные огни',params:{
-    source,platform:mini?'telegram':'browser',version:'1.6.3'}});
+    source,platform:mini?'telegram':'browser',version:'1.6.4'}});
    event('game_open')
   }catch{active=false}
- }
- function render(){
-  if(!homeOpen||!dialog.classList.contains('home'))return;
-  const old=dialog.querySelector('#visitNote');
-  if(!available()||off||stopped||(attempted&&!active)||window['disableYaCounter'+counter]===true){
-   old?.remove();return
-  }
-  const note=old||dialog.appendChild(document.createElement('span'));
-  note.id='visitNote';
-  note.textContent=t('Яндекс Метрика использует cookie для статистики игры.','Yandex Metrica uses cookies for game statistics.')
  }
  function stop(){
   stopped=true;
   if(active)send('destruct');
   active=false;
-  window['disableYaCounter'+counter]=true;
-  render()
+  window['disableYaCounter'+counter]=true
  }
  window.addEventListener('storage',e=>{
   if(key&&e.key===key&&e.newValue==='no'){
@@ -903,8 +887,8 @@ const metrics=(()=>{
  function help(){
   if(!available())return;
   const info=document.createElement('section');info.className='usageInfo';
-  info.textContent=t('Яндекс Метрика использует cookie для подсчёта запусков, источников перехода и результатов уровней.',
-   'Yandex Metrica uses cookies to count launches, traffic sources and level results.');
+  info.textContent=t('Игра передаёт стороннему сервису данные о запусках, источниках переходов и результатах уровней. Сервис использует cookie.',
+   'The game shares launches, traffic sources and level results with a third-party service that uses cookies.');
   const label=info.appendChild(document.createElement('label'));
   const box=label.appendChild(document.createElement('input'));
   box.type='checkbox';box.id='noStats';box.checked=off;
@@ -934,7 +918,7 @@ const metrics=(()=>{
   if(s.end==='win')event('level_win');
   if(s.end==='lost')event('level_loss')
  }
- return {start,render,move,help}
+ return {start,move,help}
 })();
 
 function refreshHome(){
@@ -951,7 +935,7 @@ function home(){
  homeOpen=true;busy=true;dialog.className="frame home";toast();clearTimeout(idle);
  $('main').inert=true;$('main').hidden=true;
  veil.hidden=false;veil.classList.add('showHome');dialog.classList.add('home');dialog.scrollTop=0;
- dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox" data-save role="status" aria-live="polite"></div><small>v1.6.3 · '+t('Зимнее приключение','Winter adventure')+'</small>';
+ dialog.innerHTML='<div class="crest">'+sprite(1)+'<span class="cub"></span>'+sprite(2)+'</div><h2>'+t('Лисёнок и<br>северные огни','Little Fox and the<br>Northern Lights')+'</h2><p>'+t('Уровень ','Level ')+s.n+' / '+last+'</p><button id="begin">'+(s.started||s.end?t('Продолжить','Continue'):t('Играть','Play'))+'</button><div class="mixers"><button id="homeMusic"></button><button id="homeSound"></button></div><div class="syncBox" data-save role="status" aria-live="polite"></div><small>v1.6.4 · '+t('Зимнее приключение','Winter adventure')+'</small>';
  progress.bind();
  $('#homeMusic').onclick=()=>setChannel('music');
  $('#homeSound').onclick=()=>setChannel('sfx');
@@ -961,7 +945,7 @@ function home(){
   closePanel();draw();settled();
   if(!s.end&&s.ice.length)toast(t('Разбейте лёд под фишками','Clear the ice under tiles'),2700);
  };
- refreshHome();sync();metrics.render()
+ refreshHome();sync()
 }
 function gameReady(){
  if(launched)return;
@@ -1518,7 +1502,7 @@ function connectMini(){
  const api=window.Telegram?.WebApp;
  if(!api||!foxLaunch.sdk||foxLaunch.connected)return;
  foxLaunch.connected=true;
- if(ready){metrics.render();metrics.start()}
+ if(ready)metrics.start()
  const call=f=>{try{f()}catch{}};
  const supports=v=>api.isVersionAtLeast?.(v);
  function layout(){
